@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNS 運用ガイド</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #fdf6f0;
+    color: #3d2b1f;
+    min-height: 100vh;
+  }
+
+  /* ── タブナビ ── */
+  .tab-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+    border-bottom: 2px solid #f0e4dc;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    box-shadow: 0 2px 10px rgba(194,107,90,0.08);
+  }
+  .tab-btn {
+    padding: 14px 20px;
+    border: none;
+    background: none;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #a08070;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: #c26b5a; }
+  .tab-btn.active { color: #c26b5a; border-bottom-color: #c26b5a; font-weight: 700; }
+
+  .tab-content { display: none; padding: 24px 16px 48px; max-width: 700px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* ── ヘッダー ── */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding-top: 8px;
+  }
+  .header .wool-icon { font-size: 44px; display: block; margin-bottom: 6px; }
+  .header h1 { font-size: 24px; font-weight: 700; color: #c26b5a; letter-spacing: 2px; }
+  .header p { font-size: 12px; color: #a08070; margin-top: 4px; letter-spacing: 1px; }
+
+  /* ── セクションラベル ── */
+  .section-label {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 700; color: #c26b5a;
+    margin: 28px 0 12px; letter-spacing: 1px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1.5px;
+    background: linear-gradient(to right, #e8c4b8, transparent);
+  }
+
+  /* ── 3カラム投稿タイプカード ── */
+  .post-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .post-card { border-radius: 16px; padding: 16px 12px; position: relative; overflow: hidden; }
+  .post-card::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 70px; height: 70px; border-radius: 50%; opacity: 0.1;
+  }
+  .post-card.reel { background: #fff0eb; }
+  .post-card.reel::before { background: #c26b5a; }
+  .post-card.feed { background: #ebf0ff; }
+  .post-card.feed::before { background: #5a6bc2; }
+  .post-card.story { background: #ebfff0; }
+  .post-card.story::before { background: #5ac27a; }
+  .post-card .emoji { font-size: 26px; margin-bottom: 6px; display: block; }
+  .post-card .card-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .post-card.reel .card-title { color: #c26b5a; }
+  .post-card.feed .card-title { color: #5a6bc2; }
+  .post-card.story .card-title { color: #3aaa5a; }
+  .post-card .badge {
+    display: inline-block; font-size: 9px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px; margin-bottom: 8px;
+  }
+  .post-card.reel .badge { background: #c26b5a; color: white; }
+  .post-card.feed .badge { background: #5a6bc2; color: white; }
+  .post-card.story .badge { background: #3aaa5a; color: white; }
+  .post-card .card-desc { font-size: 11px; line-height: 1.7; color: #5a4540; margin-bottom: 8px; }
+  .post-card .examples { list-style: none; font-size: 11px; color: #7a6560; }
+  .post-card .examples li { padding: 2px 0; padding-left: 12px; position: relative; }
+  .post-card .examples li::before { content: '•'; position: absolute; left: 0; }
+  .post-card.reel .examples li::before { color: #c26b5a; }
+  .post-card.feed .examples li::before { color: #5a6bc2; }
+  .post-card.story .examples li::before { color: #3aaa5a; }
+
+  /* ── 理想のフロー ── */
+  .flow {
+    display: flex; align-items: center; gap: 0;
+    background: white; border-radius: 16px; padding: 18px 14px;
+    box-shadow: 0 2px 12px rgba(194,107,90,0.08);
+  }
+  .flow-step { flex: 1; text-align: center; }
+  .flow-step .step-num { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: #a08070; margin-bottom: 5px; }
+  .flow-step .step-icon { font-size: 24px; margin-bottom: 3px; }
+  .flow-step .step-type { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .flow-step:nth-child(1) .step-type { color: #c26b5a; }
+  .flow-step:nth-child(3) .step-type { color: #5a6bc2; }
+  .flow-step:nth-child(5) .step-type { color: #3aaa5a; }
+  .flow-step .step-content { font-size: 10px; color: #7a6560; }
+  .flow-arrow { font-size: 16px; color: #e0c8c0; padding: 0 2px; flex-shrink: 0; }
+
+  /* ── 週間テンプレ ── */
+  .week-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .day-card {
+    background: white; border-radius: 14px; padding: 14px 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-top: 3px solid #e8c4b8; text-align: center;
+  }
+  .day-card.reel-day { border-top-color: #c26b5a; }
+  .day-card.feed-day { border-top-color: #5a6bc2; }
+  .day-card.story-day { border-top-color: #3aaa5a; }
+  .day-card.cat-day { border-top-color: #f0a830; }
+  .day-card .day-name { font-size: 18px; font-weight: 700; color: #3d2b1f; margin-bottom: 2px; }
+  .day-card .day-label { font-size: 9px; color: #a08070; margin-bottom: 8px; }
+  .day-card .day-icon { font-size: 20px; margin-bottom: 5px; }
+  .day-card .day-type {
+    font-size: 10px; font-weight: 700; display: inline-block;
+    padding: 2px 8px; border-radius: 20px; margin-bottom: 5px;
+  }
+  .reel-day .day-type { background: #fff0eb; color: #c26b5a; }
+  .feed-day .day-type { background: #ebf0ff; color: #5a6bc2; }
+  .story-day .day-type { background: #ebfff0; color: #3aaa5a; }
+  .cat-day .day-type { background: #fff8e0; color: #c0880a; }
+  .day-card .day-content { font-size: 10px; color: #7a6560; line-height: 1.5; }
+
+  /* ── 投稿バランス ── */
+  .balance-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .balance-item {
+    background: white; border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .balance-bar-wrap { flex: 1; }
+  .balance-item .b-label { font-size: 12px; font-weight: 700; color: #3d2b1f; margin-bottom: 6px; }
+  .balance-item .b-bar-bg { height: 10px; border-radius: 20px; background: #f0e8e4; overflow: hidden; }
+  .balance-item .b-bar { height: 100%; border-radius: 20px; }
+  .balance-item .b-percent { font-size: 20px; font-weight: 700; color: #c26b5a; min-width: 44px; text-align: right; }
+
+  /* ── コンテンツ表 ── */
+  .content-table {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    background: white; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); font-size: 12px;
+  }
+  .content-table th {
+    background: #c26b5a; color: white; padding: 10px 12px;
+    font-weight: 700; font-size: 11px; text-align: center; letter-spacing: 0.5px;
+  }
+  .content-table th:first-child { text-align: left; }
+  .content-table td {
+    padding: 10px 12px; border-bottom: 1px solid #f5ede8; vertical-align: middle;
+  }
+  .content-table tr:last-child td { border-bottom: none; }
+  .content-table tr:nth-child(even) td { background: #fdf9f7; }
+  .content-table td:first-child { font-weight: 500; color: #3d2b1f; }
+  .rating { text-align: center; font-size: 14px; }
+  .rating.best { color: #c26b5a; font-weight: 700; }
+  .rating.good { color: #f0a830; }
+  .rating.low { color: #c8bab5; }
+
+  /* ── ヒントボックス ── */
+  .hint-box {
+    background: linear-gradient(135deg, #fff8f5, #fff0eb);
+    border-left: 4px solid #c26b5a;
+    border-radius: 0 12px 12px 0; padding: 14px 16px; margin: 10px 0;
+  }
+  .hint-box .hint-title { font-size: 13px; font-weight: 700; color: #c26b5a; margin-bottom: 6px; }
+  .hint-box .hint-text { font-size: 12px; color: #7a6560; line-height: 1.7; }
+
+  /* ════════════════════════════════
+     ── 投稿文ジェネレーター ──
+  ════════════════════════════════ */
+  .gen-hero {
+    text-align: center; padding: 8px 0 20px;
+  }
+  .gen-hero .hero-icon { font-size: 42px; margin-bottom: 8px; display: block; }
+  .gen-hero h2 { font-size: 20px; font-weight: 700; color: #c26b5a; }
+  .gen-hero p { font-size: 12px; color: #a08070; margin-top: 4px; line-height: 1.7; }
+
+  /* 画像アップロードゾーン */
+  .upload-zone {
+    border: 2.5px dashed #e0c4b8;
+    border-radius: 18px;
+    background: white;
+    text-align: center;
+    padding: 28px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover { border-color: #c26b5a; background: #fff8f5; }
+  .upload-zone.drag-over { border-color: #c26b5a; background: #fff0eb; transform: scale(1.01); }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-zone .uz-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone .uz-text { font-size: 13px; font-weight: 500; color: #7a6560; }
+  .upload-zone .uz-sub { font-size: 11px; color: #b0a0a0; margin-top: 4px; }
+  .upload-preview {
+    display: none; width: 100%; max-height: 220px;
+    object-fit: contain; border-radius: 12px; margin-top: 0;
+  }
+  .upload-preview.show { display: block; }
+  .upload-zone.has-image .uz-icon,
+  .upload-zone.has-image .uz-text,
+  .upload-zone.has-image .uz-sub { display: none; }
+
+  /* フォームパネル */
+  .gen-form {
+    background: white; border-radius: 18px;
+    padding: 20px 18px;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.06);
+    margin-top: 14px;
+  }
+  .form-row { margin-bottom: 14px; }
+  .form-row label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: #7a5550; margin-bottom: 6px;
+  }
+  .form-row label span { font-weight: 400; color: #a08070; font-size: 11px; }
+
+  /* 投稿タイプ選択 */
+  .type-selector { display: flex; gap: 8px; }
+  .type-btn {
+    flex: 1; padding: 10px 6px; border: 2px solid #f0e4dc;
+    border-radius: 12px; background: white; cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 11px;
+    font-weight: 500; color: #7a6560; text-align: center;
+    transition: all 0.15s;
+  }
+  .type-btn .tb-icon { font-size: 18px; display: block; margin-bottom: 3px; }
+  .type-btn:hover { border-color: #c26b5a; }
+  .type-btn.selected { border-color: #c26b5a; background: #fff0eb; color: #c26b5a; font-weight: 700; }
+
+  /* コンテンツテーマ */
+  .theme-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .theme-chip {
+    padding: 6px 12px; border: 1.5px solid #e8d4cc;
+    border-radius: 20px; font-size: 11px; font-weight: 500;
+    color: #7a6560; cursor: pointer; transition: all 0.15s;
+    background: white;
+  }
+  .theme-chip:hover { border-color: #c26b5a; color: #c26b5a; }
+  .theme-chip.selected { border-color: #c26b5a; background: #fff0eb; color: #c26b5a; font-weight: 700; }
+
+  /* キーワード入力 */
+  .keyword-input {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid #e8d4cc; border-radius: 12px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 12px;
+    color: #3d2b1f; background: white; outline: none;
+    transition: border-color 0.15s;
+  }
+  .keyword-input:focus { border-color: #c26b5a; }
+  .keyword-input::placeholder { color: #c0a898; }
+
+  /* トーン選択 */
+  .tone-selector { display: flex; gap: 8px; }
+  .tone-btn {
+    flex: 1; padding: 8px 4px; border: 1.5px solid #e8d4cc;
+    border-radius: 10px; background: white; cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 10px;
+    font-weight: 500; color: #7a6560; text-align: center;
+    transition: all 0.15s;
+  }
+  .tone-btn .tone-icon { font-size: 14px; display: block; margin-bottom: 2px; }
+  .tone-btn:hover { border-color: #c26b5a; }
+  .tone-btn.selected { border-color: #c26b5a; background: #fff0eb; color: #c26b5a; font-weight: 700; }
+
+  /* 生成ボタン */
+  .gen-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #c26b5a, #d88a78);
+    color: white; border: none; border-radius: 14px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(194,107,90,0.3);
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+  .gen-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(194,107,90,0.4); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled { background: #d4b8b0; box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* 生成結果 */
+  .result-area { margin-top: 16px; display: none; }
+  .result-area.show { display: block; }
+  .result-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .result-tab-btn {
+    padding: 6px 14px; border: 1.5px solid #e8d4cc;
+    border-radius: 20px; background: white; cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 11px;
+    font-weight: 500; color: #7a6560; transition: all 0.15s;
+  }
+  .result-tab-btn.active { border-color: #c26b5a; background: #c26b5a; color: white; font-weight: 700; }
+
+  .result-card {
+    background: white; border-radius: 16px;
+    border: 1.5px solid #f0e4dc;
+    padding: 18px;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-card .rc-label {
+    font-size: 10px; font-weight: 700; color: #c26b5a;
+    letter-spacing: 1px; margin-bottom: 10px;
+  }
+  .result-text {
+    font-size: 13px; line-height: 1.9; color: #3d2b1f;
+    white-space: pre-wrap;
+    min-height: 60px;
+  }
+  .result-hashtags {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid #f5ede8;
+    font-size: 12px; color: #9a7bc2; line-height: 1.8;
+  }
+  .copy-btn {
+    margin-top: 12px; padding: 8px 16px;
+    background: #fdf0eb; color: #c26b5a;
+    border: 1.5px solid #e8c4b8; border-radius: 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; float: right;
+  }
+  .copy-btn:hover { background: #fff0eb; }
+  .copy-btn.copied { background: #e8f5e8; color: #3aaa5a; border-color: #a8e0b8; }
+  .clearfix::after { content: ''; display: table; clear: both; }
+
+  /* ローディング */
+  .loading-spinner {
+    display: none; text-align: center; padding: 20px;
+    font-size: 24px;
+  }
+  .loading-spinner.show { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; animation: spin 1s linear infinite; }
+
+  /* フッター */
+  .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #c0a898; letter-spacing: 1px; }
+
+  /* ドラッグ中 */
+  [draggable="true"]:active { cursor: grabbing; }
+</style>
+</head>
+<body>
+
+<!-- タブナビ -->
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('guide')">📋 ガイド</button>
+  <button class="tab-btn" onclick="switchTab('calendar')">📅 カレンダー</button>
+  <button class="tab-btn" onclick="switchTab('generator')">✍️ 投稿文</button>
+  <button class="tab-btn" onclick="switchTab('memo')">💡 メモ帳</button>
+</nav>
+
+<!-- ════ TAB: 運用ガイド ════ -->
+<div id="tab-guide" class="tab-content active">
+
+  <div class="header">
+    <span class="wool-icon">🐾</span>
+    <h1>SNS</h1>
+    <p>Instagram 運用ガイド</p>
+  </div>
+
+  <div class="section-label">📱 投稿タイプ別 戦略</div>
+  <div class="post-types">
+    <div class="post-card reel">
+      <span class="emoji">🎬</span>
+      <div class="card-title">リール</div>
+      <span class="badge">フォロワー増</span>
+      <div class="card-desc">一番大事！新しい人に届く入口。動きのある動画が強い。</div>
+      <ul class="examples">
+        <li>制作タイムラプス</li>
+        <li>猫 → 羊毛フェルト</li>
+        <li>目を作る瞬間</li>
+        <li>サラ監督チェック</li>
+      </ul>
+      <div style="margin-top:8px; padding:7px; background:rgba(194,107,90,0.08); border-radius:8px; font-size:10px; color:#7a5550;">
+        💡 例「この瞬間、表情が生まれます」
+      </div>
+    </div>
+    <div class="post-card feed">
+      <span class="emoji">🖼️</span>
+      <div class="card-title">フィード投稿</div>
+      <span class="badge">信頼・保存</span>
+      <div class="card-desc">ギャラリーとして機能。保存されると拡散される。</div>
+      <ul class="examples">
+        <li>完成作品</li>
+        <li>作品ストーリー</li>
+        <li>モデル猫と並べる</li>
+      </ul>
+    </div>
+    <div class="post-card story">
+      <span class="emoji">💬</span>
+      <div class="card-title">ストーリーズ</div>
+      <span class="badge">ファン化</span>
+      <div class="card-desc">気楽でOK！日常を見せて距離を縮める場所。</div>
+      <ul class="examples">
+        <li>今日の制作</li>
+        <li>猫・工房</li>
+        <li>作業机</li>
+        <li>イベント準備</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section-label">✨ 理想の投稿フロー</div>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="step-num">STEP 1</div>
+      <div class="step-icon">🎬</div>
+      <div class="step-type">リール</div>
+      <div class="step-content">制作動画</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <div class="flow-step">
+      <div class="step-num">STEP 2</div>
+      <div class="step-icon">🖼️</div>
+      <div class="step-type">フィード投稿</div>
+      <div class="step-content">完成作品</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <div class="flow-step">
+      <div class="step-num">STEP 3</div>
+      <div class="step-icon">💬</div>
+      <div class="step-type">ストーリーズ</div>
+      <div class="step-content">今日の工房</div>
+    </div>
+  </div>
+
+  <div class="section-label">📅 月間制作サイクル（羊毛フェルト版）</div>
+  <div style="background:linear-gradient(135deg,#fff8f5,#fff0eb);border-radius:14px;padding:12px 14px;margin-bottom:12px;border-left:4px solid #c26b5a;">
+    <div style="font-size:11px;color:#7a5550;line-height:1.7;">🧶 羊毛フェルトは<strong>制作1ヶ月</strong>が強み。完成がなくても毎日発信できます。<br>ストーリーは<strong>毎日</strong>、リールは<strong>週1</strong>、フィードは<strong>完成時</strong>が現実的なペースです。</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
+    <div class="day-card reel-day">
+      <div class="day-name" style="font-size:11px;">①スタート</div>
+      <div class="day-label">1週目</div>
+      <div class="day-icon">🎨</div>
+      <span class="day-type">リール</span>
+      <div class="day-content">デザイン・材料決め<br>「今月はこの子を作ります」</div>
+    </div>
+    <div class="day-card" style="border-top-color:#e06090;">
+      <div class="day-name" style="font-size:11px;">②顔の作成</div>
+      <div class="day-label">1〜2週目</div>
+      <div class="day-icon">🐱</div>
+      <span class="day-type" style="background:#ffeef8;color:#e06090;">リール</span>
+      <div class="day-content">顔のパーツを作る<br>「顔が見えてきた」</div>
+    </div>
+    <div class="day-card" style="border-top-color:#9a7bc2;">
+      <div class="day-name" style="font-size:11px;">③体の作成</div>
+      <div class="day-label">2〜3週目</div>
+      <div class="day-icon">🧶</div>
+      <span class="day-type" style="background:#f0ebff;color:#9a7bc2;">リール</span>
+      <div class="day-content">体の形を作る<br>「だんだん形になってきた」</div>
+    </div>
+    <div class="day-card" style="border-top-color:#5ac27a;">
+      <div class="day-name" style="font-size:11px;">④仕上げ</div>
+      <div class="day-label">3〜4週目</div>
+      <div class="day-icon">👁</div>
+      <span class="day-type" style="background:#ebfff0;color:#3aaa5a;">リール</span>
+      <div class="day-content">目を入れる・細部調整<br>「表情が生まれた！」</div>
+    </div>
+    <div class="day-card feed-day">
+      <div class="day-name" style="font-size:11px;">⑤完成・公開</div>
+      <div class="day-label">4週目</div>
+      <div class="day-icon">✨</div>
+      <span class="day-type">フィード</span>
+      <div class="day-content">完成作品を投稿<br>Before→After リール</div>
+    </div>
+  </div>
+
+  <div class="section-label" style="margin-top:20px;">📱 ストーリーズ 毎日ローテーション</div>
+  <div style="background:white;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+    <div style="font-size:11px;color:#a08070;margin-bottom:10px;">この6パターンを回すだけでOK。迷わず毎日投稿できます。</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="background:#fff0eb;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">🧶</div>
+        <div style="font-size:10px;font-weight:700;color:#c26b5a;">今日の制作</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">作業机の写真1枚</div>
+      </div>
+      <div style="background:#fff8e0;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">🐱</div>
+        <div style="font-size:10px;font-weight:700;color:#c0880a;">サラ監督</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">日常の1コマ</div>
+      </div>
+      <div style="background:#ebf0ff;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">🔍</div>
+        <div style="font-size:10px;font-weight:700;color:#5a6bc2;">制作アップ</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">毛並みのアップ写真</div>
+      </div>
+      <div style="background:#ebfff0;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">🎨</div>
+        <div style="font-size:10px;font-weight:700;color:#3aaa5a;">今日の材料</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">使っている羊毛の色</div>
+      </div>
+      <div style="background:#ffeef8;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">❓</div>
+        <div style="font-size:10px;font-weight:700;color:#e06090;">アンケート</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">「どっちが好き？」</div>
+      </div>
+      <div style="background:#f5f0ff;border-radius:10px;padding:10px 8px;text-align:center;">
+        <div style="font-size:18px;margin-bottom:4px;">💭</div>
+        <div style="font-size:10px;font-weight:700;color:#9a7bc2;">ひとこと</div>
+        <div style="font-size:9px;color:#7a6560;margin-top:3px;">今日の気持ち・発見</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label" style="margin-top:20px;">🐱 サラ監督 仕組み化</div>
+  <div style="background:white;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+    <div style="display:flex;gap:12px;align-items:flex-start;">
+      <div style="font-size:28px;flex-shrink:0;">📸</div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#c0880a;margin-bottom:6px;">週1回・15分まとめ撮影</div>
+        <div style="font-size:11px;color:#7a6560;line-height:1.8;">
+          日曜の午後などに決めて、サラをいろんな場所・角度で撮りまくる。<br>
+          10〜20枚ストックしておけば、平日は選ぶだけでOK。<br>
+          <span style="color:#c26b5a;font-weight:700;">「撮る日」と「投稿する日」を分けるのがコツです。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">⚖️ 投稿バランス（羊毛フェルト版）</div>
+  <div class="balance-grid">
+    <div class="balance-item">
+      <div class="balance-bar-wrap">
+        <div class="b-label">🎬 制作過程・裏側</div>
+        <div class="b-bar-bg"><div class="b-bar" style="width:40%; background: linear-gradient(to right, #c26b5a, #e8947a);"></div></div>
+      </div>
+      <div class="b-percent">40%</div>
+    </div>
+    <div class="balance-item">
+      <div class="balance-bar-wrap">
+        <div class="b-label">🐱 サラ監督・猫</div>
+        <div class="b-bar-bg"><div class="b-bar" style="width:30%; background: linear-gradient(to right, #f0a830, #f8d070);"></div></div>
+      </div>
+      <div class="b-percent" style="color:#c0880a">30%</div>
+    </div>
+    <div class="balance-item">
+      <div class="balance-bar-wrap">
+        <div class="b-label">🖼️ 完成作品</div>
+        <div class="b-bar-bg"><div class="b-bar" style="width:20%; background: linear-gradient(to right, #9a7bc2, #c4a4e8);"></div></div>
+      </div>
+      <div class="b-percent" style="color:#9a7bc2">20%</div>
+    </div>
+    <div class="balance-item">
+      <div class="balance-bar-wrap">
+        <div class="b-label">💭 想い・オーダー</div>
+        <div class="b-bar-bg"><div class="b-bar" style="width:10%; background: linear-gradient(to right, #5ac27a, #90e0a0);"></div></div>
+      </div>
+      <div class="b-percent" style="color:#3aaa5a">10%</div>
+    </div>
+  </div>
+
+  <div class="section-label">📊 コンテンツ効果チャート</div>
+  <table class="content-table">
+    <tr><th>コンテンツ</th><th>フィード</th><th>リール</th><th>ストーリー</th></tr>
+    <tr><td>🔄 Before→After</td><td class="rating low">△</td><td class="rating best">◎</td><td class="rating low">△</td></tr>
+    <tr><td>⚡ 制作の瞬間</td><td class="rating low">△</td><td class="rating best">◎</td><td class="rating good">○</td></tr>
+    <tr><td>🐱 猫×制作</td><td class="rating good">○</td><td class="rating best">◎</td><td class="rating best">◎</td></tr>
+    <tr><td>💭 作家の想い</td><td class="rating best">◎</td><td class="rating low">△</td><td class="rating good">○</td></tr>
+    <tr><td>📖 ストーリー</td><td class="rating best">◎</td><td class="rating low">△</td><td class="rating good">○</td></tr>
+    <tr><td>🛠️ 制作裏側</td><td class="rating low">△</td><td class="rating best">◎</td><td class="rating best">◎</td></tr>
+    <tr><td>✨ 完成作品</td><td class="rating best">◎</td><td class="rating low">△</td><td class="rating low">△</td></tr>
+    <tr><td>🏠 工房の日常</td><td class="rating low">△</td><td class="rating low">△</td><td class="rating best">◎</td></tr>
+    <tr><td>⭐ お客様の声</td><td class="rating best">◎</td><td class="rating low">△</td><td class="rating good">○</td></tr>
+    <tr><td>🎪 イベント準備</td><td class="rating good">○</td><td class="rating good">○</td><td class="rating best">◎</td></tr>
+  </table>
+
+  <div class="section-label">❓ ストーリーズ アンケート活用事例</div>
+  <div style="background:white;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.05);margin-bottom:8px;">
+    <div style="font-size:11px;color:#a08070;margin-bottom:14px;">タップするだけで答えられるので反応がもらいやすいです。週1回入れると効果的🌸</div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+
+      <div style="background:#fff0eb;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:#c26b5a;margin-bottom:6px;">🐱 次の作品を一緒に決める</div>
+        <div style="font-size:12px;color:#3d2b1f;font-weight:600;margin-bottom:6px;">「次はどの子を作ろうか迷ってます🧶」</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#c26b5a;color:white;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👆 スコティッシュ</div>
+          <div style="flex:1;background:#e8c4b8;color:#3d2b1f;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👇 ペルシャ</div>
+        </div>
+        <div style="font-size:10px;color:#a08070;margin-top:6px;">→ ファンが制作に参加している気分になる</div>
+      </div>
+
+      <div style="background:#ebf0ff;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:#5a6bc2;margin-bottom:6px;">🎨 色・デザインを聞く</div>
+        <div style="font-size:12px;color:#3d2b1f;font-weight:600;margin-bottom:6px;">「今月の毛色、どっちが好きですか？」</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#5a6bc2;color:white;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👆 グレー系</div>
+          <div style="flex:1;background:#c4cce8;color:#3d2b1f;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👇 キャメル系</div>
+        </div>
+        <div style="font-size:10px;color:#a08070;margin-top:6px;">→ 次の作品のヒントにもなる一石二鳥</div>
+      </div>
+
+      <div style="background:#ebfff0;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:#3aaa5a;margin-bottom:6px;">📦 オーダー需要を確認する</div>
+        <div style="font-size:12px;color:#3d2b1f;font-weight:600;margin-bottom:6px;">「来月オーダー再開します🐾気になっていますか？」</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#3aaa5a;color:white;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👆 気になってた！</div>
+          <div style="flex:1;background:#a8e0b8;color:#3d2b1f;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👇 初めて知った</div>
+        </div>
+        <div style="font-size:10px;color:#a08070;margin-top:6px;">→ 受付前に興味を高める＆潜在顧客を把握できる</div>
+      </div>
+
+      <div style="background:#fff8e0;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:#c0880a;margin-bottom:6px;">🐱 サラ監督の日常で遊ぶ</div>
+        <div style="font-size:12px;color:#3d2b1f;font-weight:600;margin-bottom:6px;">「今日のサラ監督、どっちに見える？」</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#f0a830;color:white;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👆 ご機嫌🐱</div>
+          <div style="flex:1;background:#f8d888;color:#3d2b1f;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👇 お仕事中😾</div>
+        </div>
+        <div style="font-size:10px;color:#a08070;margin-top:6px;">→ 気軽に答えてもらいやすく、サラファンが増える</div>
+      </div>
+
+      <div style="background:#ffeef8;border-radius:12px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:#e06090;margin-bottom:6px;">🎬 見たい動画を聞く</div>
+        <div style="font-size:12px;color:#3d2b1f;font-weight:600;margin-bottom:6px;">「次に投稿するなら、どっちが見たい？」</div>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;background:#e06090;color:white;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👆 目を入れる瞬間</div>
+          <div style="flex:1;background:#f0b8d8;color:#3d2b1f;border-radius:8px;padding:6px;text-align:center;font-size:11px;font-weight:700;">👇 タイムラプス</div>
+        </div>
+        <div style="font-size:10px;color:#a08070;margin-top:6px;">→ 答えた人が次の投稿を楽しみにしてくれる</div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:14px;padding:10px 12px;background:#fdf6f0;border-radius:10px;font-size:11px;color:#7a6560;line-height:1.7;">
+      💡 <strong>コツ：</strong>アンケートの結果は24時間後に確認できます。「みなさんの投票でスコティッシュに決まりました！」と次のストーリーで報告すると、答えてくれた人が喜びます🐾
+    </div>
+  </div>
+
+<div class="section-label">🔖 ストーリーズ ハイライト活用</div>
+  <div style="background:white;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.05);margin-bottom:8px;">
+    <div style="font-size:11px;color:#a08070;margin-bottom:12px;">ストーリーは24時間で消えますが、ハイライトに保存すれば新しいフォロワーさんがいつでも見られます。サラ経由で来た猫好きさんに作品を届ける大事な入口です🐾</div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+      <div style="background:#fff0eb;border-radius:10px;padding:10px 12px;text-align:center;">
+        <div style="font-size:22px;margin-bottom:4px;">🧶</div>
+        <div style="font-size:11px;font-weight:700;color:#c26b5a;margin-bottom:4px;">制作過程</div>
+        <div style="font-size:10px;color:#7a6560;line-height:1.6;">月ごとの制作ストーリーを保存。スタートから完成まで追える。</div>
+      </div>
+      <div style="background:#fff8e0;border-radius:10px;padding:10px 12px;text-align:center;">
+        <div style="font-size:22px;margin-bottom:4px;">🐱</div>
+        <div style="font-size:11px;font-weight:700;color:#c0880a;margin-bottom:4px;">サラ監督</div>
+        <div style="font-size:10px;color:#7a6560;line-height:1.6;">サラのかわいい一コマを保存。猫好きさんへの入口になる。</div>
+      </div>
+      <div style="background:#ebf0ff;border-radius:10px;padding:10px 12px;text-align:center;">
+        <div style="font-size:22px;margin-bottom:4px;">📦</div>
+        <div style="font-size:11px;font-weight:700;color:#5a6bc2;margin-bottom:4px;">オーダーについて</div>
+        <div style="font-size:10px;color:#7a6560;line-height:1.6;">料金・流れ・受付状況を保存。見込み客が24時間確認できる。</div>
+      </div>
+      <div style="background:#ebfff0;border-radius:10px;padding:10px 12px;text-align:center;">
+        <div style="font-size:22px;margin-bottom:4px;">⭐</div>
+        <div style="font-size:11px;font-weight:700;color:#3aaa5a;margin-bottom:4px;">お客様の声</div>
+        <div style="font-size:10px;color:#7a6560;line-height:1.6;">受け取った感想や写真を保存。信頼感が一番上がるコンテンツ。</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;padding:10px 12px;background:#fdf6f0;border-radius:10px;font-size:11px;color:#7a6560;line-height:1.7;">
+      💡 <strong>ハイライトのカバー画像</strong>を統一すると、プロフィールがぐっとおしゃれに見えます。同じ色・同じフォントのシンプルな画像でOKです。
+    </div>
+  </div>
+
+  <div class="section-label">💡 ゆいさんへのヒント</div>
+  <div class="hint-box">
+    <div class="hint-title">⏰ 投稿は夜8〜10時台がねらい目</div>
+    <div class="hint-text">ハンドメイド系は夜のリラックスタイムに見られることが多いです。昼休みの12〜13時台も反応がよい時間帯。カレンダーに投稿時間も書いておくと習慣化しやすいです。</div>
+  </div>
+  <div class="hint-box">
+    <div class="hint-title">📝 キャプションの最初の1行が命</div>
+    <div class="hint-text">Instagramは「もっと見る」を押してもらえないと読まれません。最初の1行で「え、何？」と思わせることが大事。「1ヶ月かけて作りました」より「この子に目が入った瞬間、泣きそうになりました」の方が止まります。</div>
+  </div>
+  <div class="hint-box">
+    <div class="hint-title">🐱 サラ監督は「入口」として使う</div>
+    <div class="hint-text">手芸に興味がない猫好きさんがサラ経由でフォローしてくれることがあります。サラの投稿には「羊毛フェルト作家の愛猫」とプロフィールへの誘導を必ず入れましょう。</div>
+  </div>
+  <div class="hint-box">
+    <div class="hint-title">❓ ストーリーのアンケートを使う</div>
+    <div class="hint-text">「次はどっちの猫を作ってほしい？」のような二択アンケートはエンゲージメントが上がりやすく、次の制作のネタにもなります。週1回入れるだけでファンとの距離がぐっと縮まります。</div>
+  </div>
+
+  <div class="footer" style="margin-top:32px;">🧶 NSすぱいらる工房 SNS運用ガイド 2026</div>
+</div>
+
+<!-- ════ TAB: 発信カレンダー ════ -->
+<div id="tab-calendar" class="tab-content">
+
+  <!-- ① 今日の予定バナー（最上部） -->
+  <div id="todayBanner" style="margin-bottom:12px;"></div>
+
+  <div class="gen-hero">
+    <span class="hero-icon">📅</span>
+    <h2>発信カレンダー</h2>
+    <p>日付をタップして投稿予定を登録できます<br>色でタイプが一目でわかります</p>
+  </div>
+
+  <!-- スケジュール自動生成 -->
+  <div style="background:white;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#3d2b1f;">✨ 月間スケジュール自動生成</div>
+        <div style="font-size:10px;color:#a08070;margin-top:2px;">水曜リール・月末フィード＋毎日のストーリーズを一括生成します</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="generateMonthSchedule()" style="padding:9px 18px;background:linear-gradient(135deg,#c26b5a,#d88a78);color:white;border:none;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(194,107,90,0.3);">🗓 生成する</button>
+        <button onclick="clearMonthSchedule()" style="padding:9px 14px;background:white;color:#a08070;border:1.5px solid #e8d4cc;border-radius:10px;font-family:inherit;font-size:12px;cursor:pointer;">🗑 クリア</button>
+      </div>
+    </div>
+    <div id="scheduleMsg" style="margin-top:8px;font-size:11px;font-weight:700;display:none;padding:7px 10px;border-radius:8px;"></div>
+    <div style="margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+      <div style="background:#fff0eb;border-radius:8px;padding:6px 8px;text-align:center;">
+        <div style="font-size:14px;">🎬</div>
+        <div style="font-size:9px;font-weight:700;color:#c26b5a;margin-top:2px;">水曜リール</div>
+        <div style="font-size:9px;color:#a08070;">週1・4回</div>
+      </div>
+      <div style="background:#ebfff0;border-radius:8px;padding:6px 8px;text-align:center;">
+        <div style="font-size:14px;">💬</div>
+        <div style="font-size:9px;font-weight:700;color:#3aaa5a;margin-top:2px;">毎日ストーリー</div>
+        <div style="font-size:9px;color:#a08070;">5パターン順</div>
+      </div>
+      <div style="background:#fff8e0;border-radius:8px;padding:6px 8px;text-align:center;">
+        <div style="font-size:14px;">🐱</div>
+        <div style="font-size:9px;font-weight:700;color:#c0880a;margin-top:2px;">日曜サラ監督</div>
+        <div style="font-size:9px;color:#a08070;">週1</div>
+      </div>
+      <div style="background:#ebf0ff;border-radius:8px;padding:6px 8px;text-align:center;">
+        <div style="font-size:14px;">🖼️</div>
+        <div style="font-size:9px;font-weight:700;color:#5a6bc2;margin-top:2px;">月末フィード</div>
+        <div style="font-size:9px;color:#a08070;">完成公開</div>
+      </div>
+    </div>
+    <div style="margin-top:8px;background:#f8f4ff;border-radius:8px;padding:7px 10px;font-size:10px;color:#7060a0;line-height:1.6;">
+      📋 ストーリーズのローテーション：🧶今日の制作 → 🔍制作アップ → 🎨今日の材料 → ❓アンケート → 💭ひとこと（5パターン繰り返し）
+    </div>
+  </div>
+
+  <!-- 凡例 -->
+  <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:18px;">
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:12px;height:12px;border-radius:50%;background:#c26b5a;display:inline-block;"></span>リール</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:12px;height:12px;border-radius:50%;background:#5a6bc2;display:inline-block;"></span>フィード</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:12px;height:12px;border-radius:50%;background:#3aaa5a;display:inline-block;"></span>ストーリー</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:12px;height:12px;border-radius:50%;background:#f0a830;display:inline-block;"></span>サラ監督</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:24px;height:10px;border-radius:3px;border:1.5px dashed #999;display:inline-block;"></span>予定</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#7a6560;"><span style="width:24px;height:10px;border-radius:3px;border:1.5px solid #3aaa5a;background:#3aaa5a22;display:inline-block;"></span>投稿済</span>
+  </div>
+
+  <!-- ② カレンダーヘッダー（今日ボタン追加） -->
+  <div style="display:flex; align-items:center; justify-content:space-between; background:white; border-radius:16px; padding:10px 14px; margin-bottom:8px; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+    <button onclick="changeMonth(-1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#c26b5a;padding:4px 8px;">‹</button>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="calMonthLabel" style="font-size:16px;font-weight:700;color:#3d2b1f;letter-spacing:1px;"></span>
+      <button onclick="goToToday()" id="todayBtn" style="padding:4px 10px;border:1.5px solid #e8d4cc;border-radius:20px;background:white;color:#c26b5a;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;display:none;">今日</button>
+    </div>
+    <button onclick="changeMonth(1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#c26b5a;padding:4px 8px;">›</button>
+  </div>
+  <!-- ③ 進捗バー -->
+  <div id="monthProgress" style="margin-bottom:10px;display:none;">
+    <div style="background:white;border-radius:12px;padding:10px 14px;box-shadow:0 1px 6px rgba(0,0,0,0.05);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:11px;font-weight:700;color:#3d2b1f;">今月の投稿進捗</span>
+        <span id="progressLabel" style="font-size:11px;font-weight:700;color:#c26b5a;"></span>
+      </div>
+      <div style="height:6px;background:#f0e4dc;border-radius:3px;overflow:hidden;">
+        <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#c26b5a,#e8956a);border-radius:3px;transition:width 0.4s;width:0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 曜日ヘッダー（月曜始まり） -->
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px;">
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#7a6560;padding:4px 0;">月</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#7a6560;padding:4px 0;">火</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#7a6560;padding:4px 0;">水</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#7a6560;padding:4px 0;">木</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#7a6560;padding:4px 0;">金</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#5a6bc2;padding:4px 0;">土</div>
+    <div style="text-align:center;font-size:10px;font-weight:700;color:#c26b5a;padding:4px 0;">日</div>
+  </div>
+
+  <!-- カレンダーグリッド -->
+  <div id="calGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;"></div>
+
+  <!-- 今週の予定サマリー -->
+  <div style="margin-top:18px;">
+    <div class="section-label">📋 今月の投稿予定</div>
+    <div id="calSummary" style="background:white;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);min-height:60px;font-size:12px;color:#a08070;text-align:center;">
+      日付をタップして登録すると、ここに一覧が表示されます
+    </div>
+  </div>
+
+  <!-- 投稿登録モーダル -->
+  <div id="calModal" style="display:none;position:fixed;inset:0;background:rgba(61,43,31,0.5);z-index:500;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:white;border-radius:20px;padding:20px;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;">
+
+      <!-- ヘッダー -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:15px;font-weight:700;color:#c26b5a;" id="modalDateLabel"></div>
+        <button onclick="closeModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#c0a898;line-height:1;">✕</button>
+      </div>
+
+      <!-- 登録済み一覧 -->
+      <div id="modalExistingList" style="margin-bottom:14px;display:none;">
+        <div style="font-size:11px;font-weight:700;color:#a08070;letter-spacing:1px;margin-bottom:8px;">登録済みの予定</div>
+        <div id="modalExistingItems"></div>
+      </div>
+
+      <!-- 区切り -->
+      <div id="modalDivider" style="display:none;border-top:1px dashed #f0e4dc;margin:14px 0;"></div>
+
+      <!-- 新規追加フォーム -->
+      <div style="font-size:11px;font-weight:700;color:#a08070;letter-spacing:1px;margin-bottom:10px;" id="modalAddLabel">予定を追加</div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:#7a5550;margin-bottom:8px;">投稿タイプ</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <button class="modal-type-btn" data-type="reel" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">🎬<br>リール</button>
+          <button class="modal-type-btn" data-type="feed" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">🖼️<br>フィード</button>
+          <button class="modal-type-btn" data-type="story" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">💬<br>ストーリー</button>
+          <button class="modal-type-btn" data-type="sara" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">🐱<br>サラ監督</button>
+          <button class="modal-type-btn" data-type="event" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">🎪<br>イベント</button>
+          <button class="modal-type-btn" data-type="memo" onclick="selectModalType(this)" style="padding:8px 4px;border:2px solid #f0e4dc;border-radius:10px;background:white;cursor:pointer;font-size:11px;font-weight:500;color:#7a6560;font-family:inherit;text-align:center;">📝<br>メモ</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:#7a5550;margin-bottom:6px;">内容メモ <span style="font-weight:400;color:#a08070;">（任意）</span></div>
+        <input id="modalMemo" type="text" placeholder="例：グレー猫のタイムラプス"
+          style="width:100%;padding:10px 14px;border:1.5px solid #e8d4cc;border-radius:12px;font-family:inherit;font-size:12px;color:#3d2b1f;outline:none;">
+      </div>
+
+      <button onclick="saveCalEntry()" style="width:100%;padding:12px;background:linear-gradient(135deg,#c26b5a,#d88a78);color:white;border:none;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(194,107,90,0.25);">＋ 追加する</button>
+    </div>
+  </div>
+
+  <div class="footer">🧶 NSすぱいらる工房 SNS運用ガイド 2026</div>
+</div>
+
+<!-- ════ TAB: アイデアメモ帳 ════ -->
+<div id="tab-memo" class="tab-content">
+
+  <div class="gen-hero">
+    <span class="hero-icon">💡</span>
+    <h2>アイデアメモ帳</h2>
+    <p>ふと思いついたネタをすぐ書き留める場所<br>ブラウザを閉じても消えません</p>
+  </div>
+
+  <!-- 入力エリア -->
+  <div style="background:white; border-radius:18px; padding:18px; box-shadow:0 2px 14px rgba(0,0,0,0.06); margin-bottom:16px;">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <select id="memoCategory" style="padding:8px 12px; border:1.5px solid #e8d4cc; border-radius:10px; font-family:inherit; font-size:12px; color:#3d2b1f; background:white; outline:none; flex-shrink:0;">
+        <option value="reel">🎬 リール</option>
+        <option value="feed">🖼️ フィード</option>
+        <option value="story">💬 ストーリー</option>
+        <option value="sara">🐱 サラ監督</option>
+        <option value="other">💭 その他</option>
+      </select>
+    </div>
+    <textarea id="memoInput" placeholder="例：サラが毛糸で遊んでた→リール素材になりそう！&#10;例：グレーのスコ、目の色が難しかった→それをネタにできる"
+      style="width:100%; height:80px; padding:12px 14px; border:1.5px solid #e8d4cc; border-radius:12px; font-family:inherit; font-size:12px; color:#3d2b1f; resize:none; outline:none; line-height:1.7;"></textarea>
+    <button onclick="addMemo()" style="margin-top:10px; width:100%; padding:12px; background:linear-gradient(135deg,#c26b5a,#d88a78); color:white; border:none; border-radius:12px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(194,107,90,0.25);">
+      💡 メモを保存する
+    </button>
+  </div>
+
+  <!-- フィルター -->
+  <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+    <button class="memo-filter active" data-filter="all" onclick="filterMemo(this,'all')" style="padding:6px 14px; border:1.5px solid #c26b5a; border-radius:20px; background:#c26b5a; color:white; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">すべて</button>
+    <button class="memo-filter" data-filter="reel" onclick="filterMemo(this,'reel')" style="padding:6px 14px; border:1.5px solid #e8d4cc; border-radius:20px; background:white; color:#7a6560; font-family:inherit; font-size:11px; font-weight:500; cursor:pointer;">🎬 リール</button>
+    <button class="memo-filter" data-filter="feed" onclick="filterMemo(this,'feed')" style="padding:6px 14px; border:1.5px solid #e8d4cc; border-radius:20px; background:white; color:#7a6560; font-family:inherit; font-size:11px; font-weight:500; cursor:pointer;">🖼️ フィード</button>
+    <button class="memo-filter" data-filter="story" onclick="filterMemo(this,'story')" style="padding:6px 14px; border:1.5px solid #e8d4cc; border-radius:20px; background:white; color:#7a6560; font-family:inherit; font-size:11px; font-weight:500; cursor:pointer;">💬 ストーリー</button>
+    <button class="memo-filter" data-filter="sara" onclick="filterMemo(this,'sara')" style="padding:6px 14px; border:1.5px solid #e8d4cc; border-radius:20px; background:white; color:#7a6560; font-family:inherit; font-size:11px; font-weight:500; cursor:pointer;">🐱 サラ監督</button>
+  </div>
+
+  <!-- メモ一覧 -->
+  <div id="memoList"></div>
+
+  <div class="footer">🧶 NSすぱいらる工房 SNS運用ガイド 2026</div>
+</div>
+
+<!-- ════ TAB: 投稿文ジェネレーター ════ -->
+<div id="tab-generator" class="tab-content">
+
+  <div class="gen-hero">
+    <span class="hero-icon">✍️</span>
+    <h2>投稿文ジェネレーター</h2>
+    <p>写真を選んで条件を設定するだけで<br>投稿文が自動でできあがります</p>
+  </div>
+
+  <!-- ⚡ クイックストーリー生成 -->
+  <div style="background:linear-gradient(135deg,#f0fff8,#e8fff2);border-radius:18px;padding:16px;margin-bottom:16px;border:1.5px solid #a8e0b8;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+      <span style="font-size:16px;">⚡</span>
+      <div style="font-size:14px;font-weight:700;color:#3aaa5a;">今日のストーリーを1タップ生成</div>
+    </div>
+    <div style="font-size:10px;color:#7a9070;margin-bottom:12px;">6パターンを自動ローテーション。毎日迷わず投稿できます。</div>
+
+    <div id="storyPatternGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px;"></div>
+
+    <button onclick="generateQuickStory()" style="width:100%;padding:12px;background:linear-gradient(135deg,#3aaa5a,#5ac27a);color:white;border:none;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(58,170,90,0.25);">
+      ⚡ 今日のストーリー文を生成
+    </button>
+
+    <div id="quickStoryResult" style="display:none;margin-top:12px;">
+      <div style="background:white;border-radius:12px;padding:14px;border:1.5px solid #a8e0b8;">
+        <div style="font-size:10px;font-weight:700;color:#3aaa5a;letter-spacing:1px;margin-bottom:8px;">TODAY'S STORY</div>
+        <div id="quickStoryText" style="font-size:13px;line-height:1.9;color:#3d2b1f;white-space:pre-wrap;"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button onclick="copyQuickStory()" id="quickStoryCopyBtn" style="flex:1;padding:8px;background:#fdf0eb;color:#c26b5a;border:1.5px solid #e8c4b8;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">コピー</button>
+          <button onclick="advanceAndRegenerate()" style="flex:1;padding:8px;background:#e8f5e8;color:#3aaa5a;border:1.5px solid #a8e0b8;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">次のパターン →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 画像プレビュー -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" accept="image/*,video/*" id="fileInput" onchange="handleFile(event)">
+    <div class="uz-icon">📷</div>
+    <div class="uz-text">写真・動画をここにドロップ<br>またはタップして選択</div>
+    <div class="uz-sub">jpg / png / mp4 など</div>
+    <img id="previewImg" class="upload-preview" alt="プレビュー">
+  </div>
+
+  <!-- フォーム -->
+  <div class="gen-form">
+
+    <!-- 投稿タイプ -->
+    <div class="form-row">
+      <label>📱 投稿タイプ</label>
+      <div class="type-selector">
+        <button class="type-btn selected" onclick="selectType(this,'reel')">
+          <span class="tb-icon">🎬</span>リール
+        </button>
+        <button class="type-btn" onclick="selectType(this,'feed')">
+          <span class="tb-icon">🖼️</span>フィード
+        </button>
+        <button class="type-btn" onclick="selectType(this,'story')">
+          <span class="tb-icon">💬</span>ストーリー
+        </button>
+      </div>
+    </div>
+
+    <!-- テーマ -->
+    <div class="form-row">
+      <label>🎨 コンテンツテーマ <span>（複数OK）</span></label>
+      <div style="font-size:10px;color:#c26b5a;font-weight:700;margin-bottom:6px;letter-spacing:0.5px;">── 月間サイクル ──</div>
+      <div class="theme-grid" style="margin-bottom:8px;">
+        <span class="theme-chip" onclick="toggleTheme(this)">🎨 スタート宣言</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🐱 顔の作成</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🧶 体の作成</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">👁 目を入れる瞬間（仕上げ）</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">✨ 完成公開</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🔄 Before→After</span>
+      </div>
+      <div style="font-size:10px;color:#f0a830;font-weight:700;margin-bottom:6px;letter-spacing:0.5px;">── サラ監督 ──</div>
+      <div class="theme-grid" style="margin-bottom:8px;">
+        <span class="theme-chip" onclick="toggleTheme(this)">🐱 サラ日常</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🐾 サラ×作品チェック</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">😺 サラ×工房</span>
+      </div>
+      <div style="font-size:10px;color:#3aaa5a;font-weight:700;margin-bottom:6px;letter-spacing:0.5px;">── ストーリー用 ──</div>
+      <div class="theme-grid">
+        <span class="theme-chip" onclick="toggleTheme(this)">🧶 今日の制作</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🎨 今日の材料</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">❓ アンケート</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">💭 ひとこと</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">📦 オーダー紹介</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">⭐ お客様の声</span>
+        <span class="theme-chip" onclick="toggleTheme(this)">🎪 イベント準備</span>
+      </div>
+    </div>
+
+    <!-- キーワード -->
+    <div class="form-row">
+      <label>🔑 キーワード・メモ <span>（作品の色・素材・エピソードなど）</span></label>
+      <input type="text" class="keyword-input" id="keywords"
+        placeholder="例：グレーのスコティッシュ、耳が難しかった、完成まで3日">
+    </div>
+
+    <!-- トーン -->
+    <div class="form-row">
+      <label>💬 投稿のトーン</label>
+      <div class="tone-selector">
+        <button class="tone-btn selected" onclick="selectTone(this,'warm')">
+          <span class="tone-icon">🌸</span>やさしく
+        </button>
+        <button class="tone-btn" onclick="selectTone(this,'pro')">
+          <span class="tone-icon">✨</span>ていねいに
+        </button>
+        <button class="tone-btn" onclick="selectTone(this,'casual')">
+          <span class="tone-icon">😊</span>くだけた
+        </button>
+        <button class="tone-btn" onclick="selectTone(this,'storytell')">
+          <span class="tone-icon">📖</span>物語風
+        </button>
+      </div>
+    </div>
+
+    <!-- ハッシュタグセット -->
+    <div class="form-row">
+      <label>🏷️ ハッシュタグセット <span>（毎回変えると効果的）</span></label>
+      <div style="display:flex; gap:8px;">
+        <button class="tone-btn selected" id="hashBtn0" onclick="selectHashSet(0)" style="flex:1;padding:8px 4px;border:1.5px solid #c26b5a;border-radius:10px;background:#fff0eb;cursor:pointer;font-family:inherit;font-size:10px;font-weight:700;color:#c26b5a;text-align:center;">
+          <span style="font-size:14px;display:block;margin-bottom:2px;">①</span>作品系
+        </button>
+        <button class="tone-btn" id="hashBtn1" onclick="selectHashSet(1)" style="flex:1;padding:8px 4px;border:1.5px solid #e8d4cc;border-radius:10px;background:white;cursor:pointer;font-family:inherit;font-size:10px;font-weight:500;color:#7a6560;text-align:center;">
+          <span style="font-size:14px;display:block;margin-bottom:2px;">②</span>猫好き系
+        </button>
+        <button class="tone-btn" id="hashBtn2" onclick="selectHashSet(2)" style="flex:1;padding:8px 4px;border:1.5px solid #e8d4cc;border-radius:10px;background:white;cursor:pointer;font-family:inherit;font-size:10px;font-weight:500;color:#7a6560;text-align:center;">
+          <span style="font-size:14px;display:block;margin-bottom:2px;">③</span>ギフト系
+        </button>
+        <button class="tone-btn" id="hashBtn3" onclick="selectHashSet(3)" style="flex:1;padding:8px 4px;border:1.5px solid #e8d4cc;border-radius:10px;background:white;cursor:pointer;font-family:inherit;font-size:10px;font-weight:500;color:#7a6560;text-align:center;">
+          <span style="font-size:14px;display:block;margin-bottom:2px;">④</span>作家系
+        </button>
+      </div>
+      <div id="hashPreview" style="margin-top:8px; padding:8px 12px; background:#f8f0fb; border-radius:10px; font-size:10px; color:#9a7bc2; line-height:1.8;"></div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" onclick="generateCaption()">
+      ✨ 投稿文を生成する
+    </button>
+
+    <!-- ⭐ お気に入り設定 -->
+    <div style="margin-top:10px;">
+      <button onclick="togglePresetInput()" style="width:100%;padding:9px;background:#fdf0eb;color:#c26b5a;border:1.5px solid #e8c4b8;border-radius:12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">
+        ⭐ この設定をお気に入り保存
+      </button>
+      <div id="presetInputArea" style="display:none;margin-top:8px;gap:6px;align-items:center;">
+        <input id="presetNameInput" type="text" placeholder="名前（例：リール・スタート・やさしく）"
+          style="flex:1;width:100%;padding:8px 12px;border:1.5px solid #e8d4cc;border-radius:10px;font-family:inherit;font-size:11px;color:#3d2b1f;outline:none;margin-bottom:6px;"
+          onkeydown="if(event.key==='Enter')confirmSavePreset()">
+        <button onclick="confirmSavePreset()" style="width:100%;padding:8px;background:#c26b5a;color:white;border:none;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">保存する</button>
+      </div>
+      <div id="presetList" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- ローディング -->
+  <div class="loading-spinner" id="loadingSpinner">
+    <span class="spinner">🧶</span> 考えています...
+  </div>
+
+  <!-- 結果エリア -->
+  <div class="result-area" id="resultArea">
+    <div class="section-label" style="margin-top:0">📝 生成された投稿文</div>
+    <div class="result-tabs">
+      <button class="result-tab-btn active" onclick="switchResult(0)">パターン①</button>
+      <button class="result-tab-btn" onclick="switchResult(1)">パターン②</button>
+      <button class="result-tab-btn" onclick="switchResult(2)">パターン③</button>
+    </div>
+    <div id="result0" class="result-card show">
+      <div class="rc-label">PATTERN 01</div>
+      <div class="result-text" id="text0"></div>
+      <div class="result-hashtags" id="tags0"></div>
+      <div class="clearfix">
+        <button class="copy-btn" onclick="copyText(0)">コピー</button>
+      </div>
+      <div id="calReg0" style="margin-top:10px;display:none;">
+        <div style="background:#f0f8ff;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11px;font-weight:700;color:#5a6bc2;">📅 カレンダーに登録</span>
+          <input type="date" id="calDate0" style="padding:5px 8px;border:1.5px solid #c4cce8;border-radius:8px;font-family:inherit;font-size:11px;color:#3d2b1f;outline:none;flex:1;min-width:120px;">
+          <button onclick="saveToCalFromGen(0)" style="padding:5px 12px;background:#5a6bc2;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">登録</button>
+          <span id="calRegMsg0" style="font-size:11px;color:#3aaa5a;font-weight:700;display:none;">✓ 登録しました</span>
+        </div>
+      </div>
+    </div>
+    <div id="result1" class="result-card">
+      <div class="rc-label">PATTERN 02</div>
+      <div class="result-text" id="text1"></div>
+      <div class="result-hashtags" id="tags1"></div>
+      <div class="clearfix">
+        <button class="copy-btn" onclick="copyText(1)">コピー</button>
+      </div>
+      <div id="calReg1" style="margin-top:10px;display:none;">
+        <div style="background:#f0f8ff;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11px;font-weight:700;color:#5a6bc2;">📅 カレンダーに登録</span>
+          <input type="date" id="calDate1" style="padding:5px 8px;border:1.5px solid #c4cce8;border-radius:8px;font-family:inherit;font-size:11px;color:#3d2b1f;outline:none;flex:1;min-width:120px;">
+          <button onclick="saveToCalFromGen(1)" style="padding:5px 12px;background:#5a6bc2;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">登録</button>
+          <span id="calRegMsg1" style="font-size:11px;color:#3aaa5a;font-weight:700;display:none;">✓ 登録しました</span>
+        </div>
+      </div>
+    </div>
+    <div id="result2" class="result-card">
+      <div class="rc-label">PATTERN 03</div>
+      <div class="result-text" id="text2"></div>
+      <div class="result-hashtags" id="tags2"></div>
+      <div class="clearfix">
+        <button class="copy-btn" onclick="copyText(2)">コピー</button>
+      </div>
+      <div id="calReg2" style="margin-top:10px;display:none;">
+        <div style="background:#f0f8ff;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11px;font-weight:700;color:#5a6bc2;">📅 カレンダーに登録</span>
+          <input type="date" id="calDate2" style="padding:5px 8px;border:1.5px solid #c4cce8;border-radius:8px;font-family:inherit;font-size:11px;color:#3d2b1f;outline:none;flex:1;min-width:120px;">
+          <button onclick="saveToCalFromGen(2)" style="padding:5px 12px;background:#5a6bc2;color:white;border:none;border-radius:8px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">登録</button>
+          <span id="calRegMsg2" style="font-size:11px;color:#3aaa5a;font-weight:700;display:none;">✓ 登録しました</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">🧶 NSすぱいらる工房 SNS運用ガイド 2026</div>
+</div>
+
+<script>
+// ── タブ切替 ──
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'calendar') renderCalendar();
+  if (name === 'memo') renderMemoList();
+}
+
+// ════ カレンダー ════
+const TYPE_COLORS = { reel:'#c26b5a', feed:'#5a6bc2', story:'#3aaa5a', sara:'#f0a830', event:'#e06090', memo:'#a08070' };
+const TYPE_LABELS = { reel:'🎬 リール', feed:'🖼️ フィード', story:'💬 ストーリー', sara:'🐱 サラ監督', event:'🎪 イベント', memo:'📝 メモ' };
+
+let calYear, calMonth, calEntries = {}, modalDateKey = null, selectedModalType = null;
+let dragSrc = null; // ドラッグ中のエントリ { key, idx }
+let orderStatus = 0; // 0=受付中 1=制作中 2=満席
+const ORDER_STATUSES = [
+  { text:'受付中',  icon:'✅', bg:'#e8f5e8', border:'#a8e0b8', color:'#3aaa5a' },
+  { text:'制作中',  icon:'🧶', bg:'#fff8e0', border:'#f0d080', color:'#c0880a' },
+  { text:'満席',    icon:'🚫', bg:'#ffeaea', border:'#f0b8b8', color:'#c04040' }
+];
+
+// ── localStorage 保存/読込 ──
+function saveToStorage() {
+  try {
+    localStorage.setItem('ns_cal_entries', JSON.stringify(calEntries));
+    localStorage.setItem('ns_order_status', String(orderStatus));
+  } catch(e) {}
+}
+function loadFromStorage() {
+  try {
+    const saved = localStorage.getItem('ns_cal_entries');
+    if (saved) calEntries = JSON.parse(saved);
+    const os = localStorage.getItem('ns_order_status');
+    if (os !== null) orderStatus = parseInt(os);
+  } catch(e) {}
+}
+
+(function initCal() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  loadFromStorage();
+  updateOrderBanner();
+})();
+
+function calKey(y, m, d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+// ② 今日に戻るボタン
+function goToToday() {
+  const t = new Date();
+  calYear = t.getFullYear();
+  calMonth = t.getMonth();
+  renderCalendar();
+}
+
+// ① 今日の予定バナー
+function renderTodayBanner() {
+  const banner = document.getElementById('todayBanner');
+  if (!banner) return;
+  const t = new Date();
+  const key = calKey(t.getFullYear(), t.getMonth(), t.getDate());
+  const todayEntries = calEntries[key] || [];
+  const dateStr = `${t.getMonth()+1}月${t.getDate()}日（${'日月火水木金土'[t.getDay()]}）`;
+
+  if (todayEntries.length === 0) {
+    banner.innerHTML = `
+      <div style="background:#fdf6f0;border:1.5px solid #f0e4dc;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">📅</span>
+        <div>
+          <div style="font-size:10px;color:#a08070;font-weight:500;">${dateStr}</div>
+          <div style="font-size:12px;color:#c0a898;">今日の投稿予定はありません</div>
+        </div>
+      </div>`;
+    return;
+  }
+  const doneCount = todayEntries.filter(e => e.posted).length;
+  const total = todayEntries.length;
+  const allDone = doneCount === total;
+  const items = todayEntries.map(e => `
+    <div style="display:flex;align-items:center;gap:6px;padding:2px 0;">
+      <span style="padding:1px 7px;border-radius:10px;background:${TYPE_COLORS[e.type]}22;color:${TYPE_COLORS[e.type]};font-size:10px;font-weight:700;white-space:nowrap;">${TYPE_LABELS[e.type]}</span>
+      <span style="font-size:11px;color:#5a4540;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.memo || ''}</span>
+      <span style="font-size:11px;flex-shrink:0;${e.posted ? 'color:#3aaa5a;' : 'color:#d0b8b0;'}">${e.posted ? '✓' : '○'}</span>
+    </div>`).join('');
+  banner.innerHTML = `
+    <div style="background:${allDone ? '#f0fff4' : '#fff9f6'};border:1.5px solid ${allDone ? '#a8e0b8' : '#f0d4c4'};border-radius:14px;padding:10px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-size:17px;">${allDone ? '✅' : '📅'}</span>
+          <div>
+            <div style="font-size:9px;color:#a08070;font-weight:500;">${dateStr}</div>
+            <div style="font-size:12px;font-weight:700;color:#3d2b1f;">今日の投稿予定</div>
+          </div>
+        </div>
+        <span style="font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;background:${allDone ? '#e8f5e8' : '#fff0eb'};color:${allDone ? '#3aaa5a' : '#c26b5a'};">${doneCount}/${total} 完了</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1px;">${items}</div>
+    </div>`;
+}
+
+// ③ 今月の進捗バー
+function renderProgress() {
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  let total = 0, done = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = calKey(calYear, calMonth, d);
+    (calEntries[key] || []).forEach(e => {
+      total++;
+      if (e.posted) done++;
+    });
+  }
+  const prog = document.getElementById('monthProgress');
+  const bar  = document.getElementById('progressBar');
+  const lbl  = document.getElementById('progressLabel');
+  if (!prog) return;
+  if (total === 0) { prog.style.display = 'none'; return; }
+  prog.style.display = 'block';
+  const pct = Math.round(done / total * 100);
+  bar.style.width = pct + '%';
+  bar.style.background = pct === 100
+    ? 'linear-gradient(90deg,#3aaa5a,#6dd08a)'
+    : 'linear-gradient(90deg,#c26b5a,#e8956a)';
+  lbl.textContent = `${done}/${total}件 投稿済み`;
+  lbl.style.color = pct === 100 ? '#3aaa5a' : '#c26b5a';
+}
+
+function renderCalendar() {
+  const label = `${calYear}年 ${calMonth+1}月`;
+  document.getElementById('calMonthLabel').textContent = label;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const firstDayRaw = new Date(calYear, calMonth, 1).getDay(); // 0=Sun,1=Mon,...,6=Sat
+  // 月曜始まり：月=0, 火=1, ..., 土=5, 日=6
+  const firstDayMon = (firstDayRaw === 0) ? 6 : firstDayRaw - 1;
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const today = new Date();
+
+  // 空白セル（月曜始まり）
+  for (let i = 0; i < firstDayMon; i++) {
+    const blank = document.createElement('div');
+    blank.style.cssText = 'height:170px;';
+    grid.appendChild(blank);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = calKey(calYear, calMonth, d);
+    const entries = calEntries[key] || [];
+    const dow = (firstDayRaw + d - 1) % 7; // 0=Sun, 6=Sat
+    const colPos = (dow === 0) ? 6 : dow - 1; // 月曜始まり列位置: 5=土, 6=日
+    const isToday = (today.getFullYear()===calYear && today.getMonth()===calMonth && today.getDate()===d);
+
+    const cell = document.createElement('div');
+    cell.style.cssText = `
+      height:170px; overflow:hidden; background:white; border-radius:10px;
+      padding:5px 5px 4px;
+      border:1.5px solid ${isToday ? '#c26b5a' : '#f5ede8'};
+      cursor:pointer; transition:all 0.15s; position:relative;
+      display:flex; flex-direction:column;
+      ${isToday ? 'box-shadow:0 2px 8px rgba(194,107,90,0.25);' : ''}
+    `;
+
+    // 日付番号
+    const dayNum = document.createElement('div');
+    dayNum.style.cssText = `
+      font-size:16px; font-weight:${isToday ? '700' : '500'};
+      color:${colPos===6 ? '#c26b5a' : colPos===5 ? '#5a6bc2' : '#3d2b1f'};
+      line-height:1; margin-bottom:3px; flex-shrink:0;
+    `;
+    dayNum.textContent = d;
+    cell.appendChild(dayNum);
+
+    // ストーリーズ系 と 投稿・リール系 に分類
+    const storyTypes = new Set(['story', 'sara']);
+    const storyEntries = entries.map((e, i) => ({ e, i })).filter(({ e }) => storyTypes.has(e.type));
+    const postEntries  = entries.map((e, i) => ({ e, i })).filter(({ e }) => !storyTypes.has(e.type));
+
+    function makeChip({ e, i: chipIdx }) {
+      const chip = document.createElement('span');
+      const isPosted = e.posted;
+      chip.style.cssText = `
+        display:inline-flex; align-items:center; gap:2px;
+        background:${isPosted ? TYPE_COLORS[e.type] + '33' : TYPE_COLORS[e.type] + '14'};
+        border:${isPosted ? '1.5px solid ' + TYPE_COLORS[e.type] : '1px dashed ' + TYPE_COLORS[e.type] + '88'};
+        border-radius:5px; padding:3px 7px;
+        font-size:12px; color:${TYPE_COLORS[e.type]};
+        font-weight:700; white-space:nowrap;
+        max-width:100%; overflow:hidden; text-overflow:ellipsis;
+        ${isPosted ? '' : 'opacity:0.75;'}
+        cursor:grab;
+      `;
+      // メモ先頭の絵文字を取得（例：「🧶 今日の制作」→「🧶」）
+      const memoEmoji = (e.memo || '').match(/^\p{Emoji}/u)?.[0] || '';
+      const memoText  = (e.memo || '').replace(/^\p{Emoji}\s*/u, '').slice(0, 4);
+      const typeIcon  = TYPE_LABELS[e.type].split(' ')[0];
+      const chipEmoji = memoEmoji || typeIcon;
+      chip.textContent = (isPosted ? '✓' : '') + chipEmoji + (memoText ? ' ' + memoText : '');
+      chip.title = `${TYPE_LABELS[e.type]}：${e.memo || '（メモなし）'}\n${isPosted ? '✓ 投稿済み' : '予定'}\nドラッグで移動できます`;
+      chip.draggable = true;
+      chip.addEventListener('dragstart', (ev) => {
+        dragSrc = { key, idx: chipIdx };
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.stopPropagation();
+        setTimeout(() => { chip.style.opacity = '0.3'; }, 0);
+      });
+      chip.addEventListener('dragend', () => { chip.style.opacity = ''; });
+      chip.addEventListener('click', (ev) => { ev.stopPropagation(); openModal(key, d); });
+      return chip;
+    }
+
+    // 上エリア：ストーリーズ（常に上半分に固定）
+    const topArea = document.createElement('div');
+    topArea.style.cssText = 'flex:1; overflow:hidden; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px;';
+    storyEntries.forEach(item => topArea.appendChild(makeChip(item)));
+    cell.appendChild(topArea);
+
+    // 固定の横線（常に中央に表示）
+    const midLine = document.createElement('div');
+    midLine.style.cssText = 'border-top:1px solid #e8d8d0; flex-shrink:0; margin:2px 0;';
+    cell.appendChild(midLine);
+
+    // 下エリア：投稿・リール（常に下半分に固定）
+    const botArea = document.createElement('div');
+    botArea.style.cssText = 'flex:1; overflow:hidden; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px;';
+    postEntries.forEach(item => botArea.appendChild(makeChip(item)));
+    cell.appendChild(botArea);
+
+    // セルのドロップ受け入れ
+    cell.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+      cell.style.borderColor = '#c26b5a';
+      cell.style.background = '#fff8f5';
+    });
+    cell.addEventListener('dragleave', () => {
+      cell.style.background = 'white';
+      cell.style.borderColor = isToday ? '#c26b5a' : '#f5ede8';
+    });
+    cell.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      cell.style.background = 'white';
+      cell.style.borderColor = isToday ? '#c26b5a' : '#f5ede8';
+      if (!dragSrc || dragSrc.key === key) { dragSrc = null; return; }
+      // エントリを移動
+      const [moved] = calEntries[dragSrc.key].splice(dragSrc.idx, 1);
+      if (calEntries[dragSrc.key].length === 0) delete calEntries[dragSrc.key];
+      if (!calEntries[key]) calEntries[key] = [];
+      calEntries[key].push(moved);
+      dragSrc = null;
+      saveToStorage();
+      renderCalendar();
+    });
+
+    cell.onclick = () => { if (!dragSrc) openModal(key, d); };
+    cell.onmouseover = () => { if (!isToday && !dragSrc) cell.style.borderColor = '#d0c0ba'; };
+    cell.onmouseout  = () => { if (!isToday) cell.style.borderColor = '#f5ede8'; };
+    grid.appendChild(cell);
+  }
+
+  renderSummary();
+  renderTodayBanner();
+  renderProgress();
+
+  // ② 今日ボタン：今月以外を表示中のときだけ表示
+  const t = new Date();
+  const btn = document.getElementById('todayBtn');
+  if (btn) btn.style.display = (calYear !== t.getFullYear() || calMonth !== t.getMonth()) ? 'inline-block' : 'none';
+}
+
+function renderSummary() {
+  const summary = document.getElementById('calSummary');
+  const monthEntries = [];
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = calKey(calYear, calMonth, d);
+    (calEntries[key]||[]).forEach(e => monthEntries.push({d, key, ...e}));
+  }
+
+  if (monthEntries.length === 0) {
+    summary.innerHTML = '<span style="color:#c0a898;font-size:12px;">日付をタップして登録すると、ここに一覧が表示されます</span>';
+    return;
+  }
+
+  // 日付でグループ化：同日内は線なし、日付が変わるときだけ区切り
+  const grouped = [];
+  let lastD = null;
+  monthEntries.forEach(e => {
+    if (e.d !== lastD) { grouped.push({ d: e.d, items: [] }); lastD = e.d; }
+    grouped[grouped.length - 1].items.push(e);
+  });
+
+  const rows = grouped.map((group, gi) => {
+    const isLast = gi === grouped.length - 1;
+    const itemsHtml = group.items.map(e => `
+      <div style="display:flex;align-items:center;gap:8px;padding:5px 0;${e.posted ? 'opacity:0.8;' : ''}">
+        <span style="display:inline-block;padding:2px 8px;border-radius:20px;background:${TYPE_COLORS[e.type]}20;color:${TYPE_COLORS[e.type]};font-size:10px;font-weight:700;">${TYPE_LABELS[e.type]}</span>
+        <span style="font-size:11px;color:#7a6560;flex:1;">${e.memo || ''}</span>
+        <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0;${e.posted ? 'background:#e8f5e8;color:#3aaa5a;' : 'background:#f5ede8;color:#a08070;'}">${e.posted ? '✓ 投稿済' : '予定'}</span>
+      </div>
+    `).join('');
+    return `
+      <div style="padding:6px 0;${isLast ? '' : 'border-bottom:1px solid #f5ede8;'}">
+        <div style="font-size:11px;font-weight:700;color:#3d2b1f;margin-bottom:2px;">${calMonth+1}/${group.d}</div>
+        ${itemsHtml}
+      </div>
+    `;
+  }).join('');
+  summary.innerHTML = `<div style="text-align:left;">${rows}</div>`;
+}
+
+function openModal(key, d) {
+  modalDateKey = key;
+  selectedModalType = null;
+  document.getElementById('modalDateLabel').textContent = `${calYear}年${calMonth+1}月${d}日`;
+  document.getElementById('modalMemo').value = '';
+  document.querySelectorAll('.modal-type-btn').forEach(b => {
+    b.style.borderColor = '#f0e4dc'; b.style.background = 'white'; b.style.color = '#7a6560';
+  });
+  renderModalExisting(key);
+  document.getElementById('calModal').style.display = 'flex';
+}
+
+function renderModalExisting(key) {
+  const entries = calEntries[key] || [];
+  const listWrap = document.getElementById('modalExistingList');
+  const itemsEl  = document.getElementById('modalExistingItems');
+  const divider  = document.getElementById('modalDivider');
+  const addLabel = document.getElementById('modalAddLabel');
+
+  if (entries.length === 0) {
+    listWrap.style.display = 'none';
+    divider.style.display  = 'none';
+    addLabel.textContent   = '予定を追加';
+    return;
+  }
+
+  listWrap.style.display = 'block';
+  divider.style.display  = 'block';
+  addLabel.textContent   = 'さらに追加';
+
+  itemsEl.innerHTML = entries.map((e, idx) => `
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:${e.posted ? '#f0fff4' : '#fdf6f0'};border-radius:10px;margin-bottom:6px;border:1.5px ${e.posted ? 'solid #a8e0b8' : 'dashed #f0e4dc'};">
+      <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:${TYPE_COLORS[e.type]}20;color:${TYPE_COLORS[e.type]};">${TYPE_LABELS[e.type]}</span>
+      <span style="font-size:12px;color:#3d2b1f;flex:1;">${e.memo || ''}</span>
+      <button onclick="togglePosted('${modalDateKey}',${idx})" style="padding:3px 8px;border:1.5px solid ${e.posted ? '#3aaa5a' : '#e8d4cc'};border-radius:8px;background:${e.posted ? '#e8f5e8' : 'white'};color:${e.posted ? '#3aaa5a' : '#a08070'};font-size:10px;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap;">${e.posted ? '✓投稿済' : '投稿済みに'}</button>
+      <button onclick="deleteCalEntryByIndex(${idx})" style="background:none;border:none;color:#c08080;font-size:16px;cursor:pointer;padding:0 2px;line-height:1;flex-shrink:0;">✕</button>
+    </div>
+  `).join('');
+}
+
+function selectModalType(btn) {
+  document.querySelectorAll('.modal-type-btn').forEach(b => {
+    b.style.borderColor = '#f0e4dc'; b.style.background = 'white'; b.style.color = '#7a6560';
+  });
+  const t = btn.dataset.type;
+  btn.style.borderColor = TYPE_COLORS[t];
+  btn.style.background = TYPE_COLORS[t] + '15';
+  btn.style.color = TYPE_COLORS[t];
+  selectedModalType = t;
+}
+
+function saveCalEntry() {
+  if (!selectedModalType) { alert('投稿タイプを選んでください'); return; }
+  const memo = document.getElementById('modalMemo').value.trim();
+  if (!calEntries[modalDateKey]) calEntries[modalDateKey] = [];
+  const idx = calEntries[modalDateKey].findIndex(e => e.type === selectedModalType);
+  if (idx >= 0) { calEntries[modalDateKey][idx].memo = memo; }
+  else { calEntries[modalDateKey].push({ type: selectedModalType, memo, posted: false }); }
+  saveToStorage();
+  // モーダルを閉じずに一覧を更新
+  selectedModalType = null;
+  document.querySelectorAll('.modal-type-btn').forEach(b => {
+    b.style.borderColor = '#f0e4dc'; b.style.background = 'white'; b.style.color = '#7a6560';
+  });
+  document.getElementById('modalMemo').value = '';
+  renderModalExisting(modalDateKey);
+  renderCalendar();
+}
+
+function deleteCalEntryByIndex(idx) {
+  if (!modalDateKey || !calEntries[modalDateKey]) return;
+  calEntries[modalDateKey].splice(idx, 1);
+  if (calEntries[modalDateKey].length === 0) delete calEntries[modalDateKey];
+  saveToStorage();
+  renderModalExisting(modalDateKey);
+  renderCalendar();
+}
+
+function togglePosted(key, idx) {
+  if (!calEntries[key] || !calEntries[key][idx]) return;
+  calEntries[key][idx].posted = !calEntries[key][idx].posted;
+  saveToStorage();
+  renderModalExisting(key);
+  renderCalendar();
+}
+
+function closeModal() {
+  document.getElementById('calModal').style.display = 'none';
+  modalDateKey = null;
+}
+
+// ════ 月間スケジュール自動生成 ════
+function generateMonthSchedule() {
+  const year = calYear;
+  const month = calMonth;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  // 各曜日の日付を収集
+  const wednesdays = [], mondays = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = new Date(year, month, d).getDay();
+    if (dow === 3) wednesdays.push(d); // 水曜
+    if (dow === 1) mondays.push(d);    // 月曜
+  }
+
+  const toAdd = [];
+
+  // ① 水曜リール：制作サイクル4フェーズ
+  const reelMemos = ['スタート宣言', '顔の作成', '体の作成', '仕上げ・目を入れる'];
+  wednesdays.slice(0, 4).forEach((d, i) => {
+    toAdd.push({ d, type: 'reel', memo: reelMemos[i] || '制作リール' });
+  });
+
+  // ② 月末の月曜：完成公開フィード
+  if (mondays.length > 0) {
+    toAdd.push({ d: mondays[mondays.length - 1], type: 'feed', memo: '完成公開' });
+  }
+
+  // ③ ストーリーズ：毎日ローテーション
+  //    日曜 → サラ監督、月〜土 → 5パターンを順番に割り当て
+  const storyMemos = [
+    '🧶 今日の制作',
+    '🔍 制作アップ',
+    '🎨 今日の材料',
+    '❓ アンケート',
+    '💭 ひとこと',
+  ];
+  let storyRotIdx = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dow = new Date(year, month, d).getDay();
+    if (dow === 0) {
+      // 日曜：サラ監督
+      toAdd.push({ d, type: 'sara', memo: '🐱 サラ監督' });
+    } else {
+      // 月〜土：5パターンをローテーション
+      toAdd.push({ d, type: 'story', memo: storyMemos[storyRotIdx % storyMemos.length] });
+      storyRotIdx++;
+    }
+  }
+
+  // カレンダーに追加（重複はスキップ）
+  let added = 0;
+  toAdd.forEach(({ d, type, memo }) => {
+    const key = calKey(year, month, d);
+    if (!calEntries[key]) calEntries[key] = [];
+    const dup = calEntries[key].some(e => e.type === type && e.memo === memo);
+    if (!dup) {
+      calEntries[key].push({ type, memo, posted: false, autoGen: true });
+      added++;
+    }
+  });
+
+  saveToStorage();
+  renderCalendar();
+
+  // 結果メッセージ
+  const msg = document.getElementById('scheduleMsg');
+  if (msg) {
+    if (added > 0) {
+      // リール・フィード・ストーリーズの内訳を表示
+      const reelCnt = toAdd.filter(x => x.type === 'reel').length;
+      const feedCnt = toAdd.filter(x => x.type === 'feed').length;
+      const storyCnt = toAdd.filter(x => x.type === 'story' || x.type === 'sara').length;
+      msg.style.background = '#e8f5e8';
+      msg.style.color = '#2a8a4a';
+      msg.textContent = `✓ ${month + 1}月に ${added} 件追加！ リール×${reelCnt} フィード×${feedCnt} ストーリーズ×${storyCnt} 🧶`;
+    } else {
+      msg.style.background = '#fff8e0';
+      msg.style.color = '#c0880a';
+      msg.textContent = `すでに同じ予定が登録されています`;
+    }
+    msg.style.display = 'block';
+    setTimeout(() => { msg.style.display = 'none'; }, 5000);
+  }
+}
+
+function clearMonthSchedule() {
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  let removed = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = calKey(calYear, calMonth, d);
+    if (calEntries[key]) {
+      const before = calEntries[key].length;
+      // 自動生成分（autoGen: true）だけ削除、手入力は残す
+      calEntries[key] = calEntries[key].filter(e => !e.autoGen);
+      removed += before - calEntries[key].length;
+      if (calEntries[key].length === 0) delete calEntries[key];
+    }
+  }
+  saveToStorage();
+  renderCalendar();
+
+  const msg = document.getElementById('scheduleMsg');
+  if (msg) {
+    msg.style.background = '#ffeaea';
+    msg.style.color = '#c04040';
+    msg.textContent = removed > 0
+      ? `自動生成した予定 ${removed} 件を削除しました（手入力の予定は残しています）`
+      : `削除できる自動生成の予定がありませんでした`;
+    msg.style.display = 'block';
+    setTimeout(() => { msg.style.display = 'none'; }, 4000);
+  }
+}
+
+function cycleOrderStatus() {
+  orderStatus = (orderStatus + 1) % 3;
+  saveToStorage();
+  updateOrderBanner();
+}
+
+function updateOrderBanner() {
+  const s = ORDER_STATUSES[orderStatus];
+  const banner = document.getElementById('orderStatusBanner');
+  if (!banner) return;
+  banner.style.background = s.bg;
+  banner.style.borderColor = s.border;
+  document.getElementById('orderStatusIcon').textContent = s.icon;
+  document.getElementById('orderStatusText').textContent = s.text;
+  document.getElementById('orderStatusText').style.color = s.color;
+}
+
+// ── 画像アップロード ──
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = document.getElementById('previewImg');
+      img.src = ev.target.result;
+      img.classList.add('show');
+      document.getElementById('uploadZone').classList.add('has-image');
+    };
+    reader.readAsDataURL(file);
+  } else {
+    document.getElementById('uploadZone').classList.add('has-image');
+    document.querySelector('.uz-icon').textContent = '🎬';
+    document.querySelector('.uz-text').textContent = file.name;
+    document.querySelector('.uz-icon').style.display = 'block';
+    document.querySelector('.uz-text').style.display = 'block';
+    document.getElementById('uploadZone').classList.remove('has-image');
+  }
+}
+
+// ── 初期表示 ──
+document.addEventListener('DOMContentLoaded', () => {
+  updateHashPreview();
+  renderMemoList();
+  loadGenSettings();
+  loadStoryPatternIdx();
+  renderQuickStoryPattern();
+  loadPresets();
+  renderPresets();
+});
+
+// ドラッグ&ドロップ
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('fileInput').files = e.dataTransfer.files;
+    handleFile({ target: { files: [file] } });
+  }
+});
+
+// ── 選択系 ──
+let currentType = 'reel';
+let currentTone = 'warm';
+let selectedThemes = [];
+
+function selectType(btn, type) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  currentType = type;
+  updateHashPreview();
+  saveGenSettings();
+}
+
+function selectTone(btn, tone) {
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  currentTone = tone;
+  saveGenSettings();
+}
+
+function toggleTheme(chip) {
+  const text = chip.textContent.trim();
+  if (chip.classList.contains('selected')) {
+    chip.classList.remove('selected');
+    selectedThemes = selectedThemes.filter(t => t !== text);
+  } else {
+    chip.classList.add('selected');
+    selectedThemes.push(text);
+  }
+  saveGenSettings();
+}
+
+// ════ アイデアメモ帳 ════
+let memoItems = [];
+let currentMemoFilter = 'all';
+const MEMO_COLORS = { reel:'#c26b5a', feed:'#5a6bc2', story:'#3aaa5a', sara:'#f0a830', other:'#a08070' };
+const MEMO_LABELS = { reel:'🎬 リール', feed:'🖼️ フィード', story:'💬 ストーリー', sara:'🐱 サラ監督', other:'💭 その他' };
+
+function loadMemos() {
+  try { const s = localStorage.getItem('ns_memo_items'); if (s) memoItems = JSON.parse(s); } catch(e) {}
+}
+function saveMemos() {
+  try { localStorage.setItem('ns_memo_items', JSON.stringify(memoItems)); } catch(e) {}
+}
+
+loadMemos();
+
+function addMemo() {
+  const text = document.getElementById('memoInput').value.trim();
+  if (!text) return;
+  const cat = document.getElementById('memoCategory').value;
+  const now = new Date();
+  const dateStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  memoItems.unshift({ id: Date.now(), text, cat, date: dateStr, used: false });
+  saveMemos();
+  document.getElementById('memoInput').value = '';
+  renderMemoList();
+}
+
+function toggleMemoUsed(id) {
+  const item = memoItems.find(m => m.id === id);
+  if (item) { item.used = !item.used; saveMemos(); renderMemoList(); }
+}
+
+function deleteMemo(id) {
+  memoItems = memoItems.filter(m => m.id !== id);
+  saveMemos();
+  renderMemoList();
+}
+
+function filterMemo(btn, filter) {
+  document.querySelectorAll('.memo-filter').forEach(b => {
+    b.style.background = 'white'; b.style.color = '#7a6560';
+    b.style.borderColor = '#e8d4cc'; b.style.fontWeight = '500';
+  });
+  btn.style.background = '#c26b5a'; btn.style.color = 'white';
+  btn.style.borderColor = '#c26b5a'; btn.style.fontWeight = '700';
+  currentMemoFilter = filter;
+  renderMemoList();
+}
+
+function renderMemoList() {
+  const list = document.getElementById('memoList');
+  if (!list) return;
+  const filtered = currentMemoFilter === 'all' ? memoItems : memoItems.filter(m => m.cat === currentMemoFilter);
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:30px;color:#c0a898;font-size:12px;">まだメモがありません<br>思いついたことを気軽に書き留めてください🧶</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(m => `
+    <div style="background:white; border-radius:14px; padding:14px 16px; margin-bottom:10px; box-shadow:0 2px 8px rgba(0,0,0,0.05); border-left:4px solid ${MEMO_COLORS[m.cat] || '#c26b5a'}; ${m.used ? 'opacity:0.5;' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <span style="font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:${MEMO_COLORS[m.cat] || '#c26b5a'}18; color:${MEMO_COLORS[m.cat] || '#c26b5a'};">${MEMO_LABELS[m.cat] || '💭 その他'}</span>
+            <span style="font-size:10px; color:#c0a898;">${m.date}</span>
+            ${m.used ? '<span style="font-size:10px; color:#3aaa5a; font-weight:700;">✓ 使用済</span>' : ''}
+          </div>
+          <div style="font-size:13px; color:#3d2b1f; line-height:1.7; white-space:pre-wrap;">${m.text.replace(/</g,'&lt;')}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+          <button onclick="toggleMemoUsed(${m.id})" style="padding:4px 8px; border:1.5px solid ${m.used ? '#3aaa5a' : '#e8d4cc'}; border-radius:8px; background:${m.used ? '#e8f5e8' : 'white'}; color:${m.used ? '#3aaa5a' : '#a08070'}; font-size:10px; cursor:pointer; font-family:inherit; white-space:nowrap;">${m.used ? '✓済' : '使用済'}</button>
+          <button onclick="deleteMemo(${m.id})" style="padding:4px 8px; border:1.5px solid #f0d8d8; border-radius:8px; background:white; color:#c08080; font-size:10px; cursor:pointer; font-family:inherit;">削除</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── 投稿文ジェネレーター ──
+const HASHTAG_SETS = [
+  {
+    name: '作品系',
+    reel:  '#羊毛フェルト #ウールフェルト #羊毛フェルト猫 #ハンドメイド猫 #フェルト制作 #ハンドメイド作家 #オーダーメイド #オーダー',
+    feed:  '#羊毛フェルト #ハンドメイド作品 #羊毛フェルト猫 #猫モチーフ #オーダーメイド作品 #ハンドメイド作家 #NSすぱいらる工房',
+    story: '#羊毛フェルト #ハンドメイド #工房日記 #制作日記 #羊毛フェルト作家'
+  },
+  {
+    name: '猫好き系',
+    reel:  '#猫好きな人と繋がりたい #猫グッズ #猫のいる暮らし #ねこ #猫のいる工房 #猫動画 #猫のいる部屋 #羊毛フェルト猫',
+    feed:  '#猫好き #猫グッズ #猫のいる暮らし #ねこすたぐらむ #猫モチーフ #猫好きな人と繋がりたい #猫アート',
+    story: '#猫のいる生活 #猫 #ねこ #猫好き #工房猫 #制作猫'
+  },
+  {
+    name: 'ギフト系',
+    reel:  '#プレゼント #ギフト #オーダーメイドギフト #誕生日プレゼント #ペットグッズ #愛猫グッズ #世界にひとつ #記念品',
+    feed:  '#ギフト #プレゼント #誕生日ギフト #愛猫記念品 #オーダーメイド #ペット #愛犬グッズ #愛猫グッズ',
+    story: '#ギフト #プレゼント #オーダーメイド #制作中 #羊毛フェルト'
+  },
+  {
+    name: '作家系',
+    reel:  '#ハンドメイド作家 #フェルト作家 #ハンドメイド好きな人と繋がりたい #手芸 #クラフト #作家活動 #ものづくり',
+    feed:  '#ハンドメイド作家 #フェルト作家 #ハンドメイド好きな人と繋がりたい #手芸 #クラフト作家 #作家活動',
+    story: '#ハンドメイド作家 #作家日記 #制作日記 #ものづくり #手芸'
+  }
+];
+
+let currentHashSet = 0;
+
+function selectHashSet(idx) {
+  currentHashSet = idx;
+  for (let i = 0; i < 4; i++) {
+    const btn = document.getElementById('hashBtn' + i);
+    if (!btn) continue;
+    if (i === idx) {
+      btn.style.borderColor = '#c26b5a'; btn.style.background = '#fff0eb';
+      btn.style.color = '#c26b5a'; btn.style.fontWeight = '700';
+    } else {
+      btn.style.borderColor = '#e8d4cc'; btn.style.background = 'white';
+      btn.style.color = '#7a6560'; btn.style.fontWeight = '500';
+    }
+  }
+  updateHashPreview();
+  saveGenSettings();
+}
+
+function updateHashPreview() {
+  const preview = document.getElementById('hashPreview');
+  if (!preview) return;
+  if (currentType === 'story') {
+    preview.textContent = 'ストーリーズにはハッシュタグを使いません';
+    preview.style.color = '#c0a898';
+    return;
+  }
+  const set = HASHTAG_SETS[currentHashSet];
+  const tags = set[currentType] || set.reel;
+  preview.textContent = tags;
+  preview.style.color = '#9a7bc2';
+}
+
+const HASHTAGS = {
+  reel:    '#羊毛フェルト #ウールフェルト #羊毛フェルト猫 #ハンドメイド猫 #猫グッズ #フェルト制作 #ハンドメイド作家 #猫のいる暮らし #オーダーメイド',
+  feed:    '#羊毛フェルト #ハンドメイド作品 #羊毛フェルト猫 #猫モチーフ #ハンドメイド猫 #オーダーメイド作品 #猫好きな人と繋がりたい #ハンドメイド好きな人と繋がりたい',
+  story:   '#羊毛フェルト #ハンドメイド #工房日記 #猫のいる工房 #制作日記'
+};
+
+// テーマ部分一致チェック（絵文字付きでも対応）
+const thHas = (th, k) => th.some(t => t.includes(k));
+
+const TEMPLATES = {
+  reel: {
+    warm: [
+      (kw, th) => {
+        const hook = thHas(th, 'スタート宣言') ? `今月作る子、決まりました。\n\n` :
+                     thHas(th, '目を入れる瞬間（仕上げ）') ? `この瞬間が、1ヶ月で一番好きです。\n\n` :
+                     thHas(th, '体の作成') ? `まだ途中なのに、もうかわいい。\n\n` :
+                     thHas(th, '顔の作成') ? `少しずつ、この子の顔になってきた。\n\n` :
+                     thHas(th, '完成公開') || thHas(th, 'Before→After') ? `1ヶ月前は、ただの毛のかたまりでした。\n\n` :
+                     `この瞬間が、1ヶ月で一番好きです。\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}指先に集中しながら、ひと針ひと針。\nふわふわの毛並みが少しずつ「その子」になっていく。\n\n▷ NSすぱいらる工房では\n羊毛フェルトのオーダーを承っています🐾`;
+      },
+      (kw, th) => {
+        const hook = thHas(th, 'サラ×作品チェック') ? `サラ監督、厳しいチェックが入りました🐱\n\n` :
+                     thHas(th, '目を入れる瞬間（仕上げ）') ? `目が入った瞬間、息が止まりました。\n\n` :
+                     `羊毛フェルトって、すごい。\n\n`;
+        return `${hook}${kw ? '「' + kw + '」\n\n' : ''}最初は毛のかたまりなのに、\nだんだんその子の顔になっていくのが不思議で\n何度作っても飽きないんです。\n\n▷ オーダーのお問い合わせはプロフィールから🌸`;
+      },
+      (kw, th) => {
+        const hook = thHas(th, 'Before→After') ? `Before→After、見てください。\n\n` :
+                     thHas(th, 'スタート宣言') ? `今月もはじまります。\n\n` :
+                     thHas(th, '顔の作成') ? `顔が見えてきた。\n\n` :
+                     `泣きそうになりました。\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}羊毛の繊維が絡まって\nひとつの作品になる瞬間って\nなんだか魔法みたいだと思いませんか✨\n\nNSすぱいらる工房より🐾`;
+      }
+    ],
+    pro: [
+      (kw, th) => {
+        const hook = thHas(th, '目を入れる瞬間（仕上げ）') ? `表情が生まれる瞬間をご覧ください。\n\n` :
+                     thHas(th, 'スタート宣言') ? `今月の制作をスタートしました。\n\n` :
+                     thHas(th, 'Before→After') ? `制作の全工程をまとめました。\n\n` :
+                     `制作の一場面をお届けします。\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}羊毛フェルトは、繊維を少しずつ重ねて形にしていく技法です。\n特に表情を作るパーツは、繊細な作業の連続です。\n\n▷ NSすぱいらる工房では\nご愛猫・ご愛犬の羊毛フェルトオーダーを承っております。`;
+      },
+      (kw, th) => {
+        const hook = thHas(th, '体の作成') ? `体の制作途中をご覧ください。\n\n` :
+                     thHas(th, '顔の作成') ? `顔のパーツを作っています。\n\n` :
+                     `制作工程をご覧ください。\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}丁寧な手仕事でひとつひとつ仕上げています。\n完成まで約1ヶ月、その過程もお楽しみいただけましたら嬉しいです。\n\n▷ プロフィールよりオーダーフォームへ`;
+      },
+      (kw, th) => `量産品では出せない温かみがあります。\n\n${kw ? kw + '\n\n' : ''}羊毛フェルトの魅力は、作り手の手から生まれる唯一無二の風合い。\n大切な方へのギフトにもご利用いただいています。\n\n▷ NSすぱいらる工房のオーダーはプロフィールから🐾`
+    ],
+    casual: [
+      (kw, th) => {
+        const hook = thHas(th, '目を入れる瞬間（仕上げ）') ? `目、入れました〜！！🐱✨\n\n` :
+                     thHas(th, 'スタート宣言') ? `今月の子、スタートします〜！🧶\n\n` :
+                     thHas(th, 'Before→After') ? `ビフォーアフター見て！！🎉\n\n` :
+                     `ちょっと見て〜🧶✨\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}羊毛フェルトって地味に1ヶ月かかるんだけど\nこれが楽しくてやめられないやつ笑\n\n気になる方はコメントかDMどうぞ〜🐾`;
+      },
+      (kw, th) => {
+        const hook = thHas(th, '体の作成') ? `途中経過〜！まだまだかかります笑\n\n` :
+                     thHas(th, '顔の作成') ? `顔作りはじめました〜🐱\n\n` :
+                     thHas(th, 'サラ×作品チェック') ? `サラ監督がチェックしてくれました🐱\n\n` :
+                     `作業中の一コマ🐾\n\n`;
+        return `${hook}${kw ? kw + '\n\n' : ''}毎回「こんなにふわふわになるの！？」ってなる\n羊毛フェルトの醍醐味がこちら笑\nプロフからオーダーできます！`;
+      },
+      (kw, th) => `これ好きすぎてずっとやってられる笑\n\n${kw ? kw + '\n\n' : ''}手のひらサイズなのに\nちゃんとその子がいる感じ、伝わりますか？\nオーダーも受け付けてるよ〜！🧶`
+    ],
+    storytell: [
+      (kw, th) => {
+        const opening = thHas(th, 'スタート宣言') ? `また、はじまります。\n\n毛を選んで、色を合わせて。\n最初の針を刺す前の、この時間が好きです。\n\n` :
+                        thHas(th, '体の作成') ? `体から作っています。\n\nまだ顔もない。でもすでにかわいい。\nこの段階が、実は一番好きかもしれません。\n\n` :
+                        thHas(th, '顔の作成') ? `顔を作っています。\n\nここから一気にその子になっていく。\nドキドキする段階です。\n\n` :
+                        thHas(th, '目を入れる瞬間（仕上げ）') ? `目が入った瞬間、泣きそうになりました。\n\nそこまでただの形だったものが、\n急に「その子」になるんです。\n\n` :
+                        thHas(th, 'Before→After') ? `1ヶ月前は、ただの毛のかたまりでした。\n\n針を刺すたびに、少しずつ。\n気づいたらそこに「その子」がいました。\n\n` :
+                        `最初はただの毛のかたまりでした。\n\nそこに針を刺して、形を整えて、\n少しずつ「その子」が生まれていく。\n\n`;
+        return `${opening}${kw ? kw + '\n\n' : ''}この瞬間がたまらなく好きです🧶\n\n▷ NSすぱいらる工房 オーダー受付中🐾`;
+      },
+      (kw, th) => `${kw ? '「' + kw + '」\n\nそんな言葉をいただきながら、' : 'ご依頼をいただいてから、'}手を動かし続けること、約1ヶ月。\n\nふわふわの毛並みの中に、\nその子の面影を宿せただろうか。\n\n完成するたびに、そっと問いかけています。\n\n▷ NSすぱいらる工房🧶`,
+      (kw, th) => `針を刺す音だけが聞こえる時間が\n一番集中できる瞬間です。\n\n${kw ? kw + '\n\n' : ''}この小さな毛玉が、誰かの宝物になるように🐾\n\n▷ NSすぱいらる工房 オーダー受付中`
+    ]
+  },
+
+  feed: {
+    warm: [
+      (kw, th) => `最後に目を入れた瞬間、泣きそうになりました。\n\n${kw ? kw + '\n\n' : ''}手のひらに乗るくらい小さいのに\nちゃんとその子の表情があって。\n完成するたびに愛しくなります。\n\nオーダーのお問い合わせはプロフィールへどうぞ🌸`,
+      (kw, th) => `1ヶ月かけて、やっと完成しました✨\n\n${kw ? kw + '\n\n' : ''}${th.length ? th.filter(t=>!t.startsWith('サラ')).map(t=>t.replace(/.*\s/,'')).join('と') + 'がテーマの作品。\n\n' : ''}お届けできる日が楽しみです🐱\n\n▷ NSすぱいらる工房ではオーダーを承っています`,
+      (kw, th) => `自分で作って自分で感動してる笑\n\n${kw ? kw + '\n\n' : ''}羊毛フェルトは仕上げるたびに\n「よくできた…！」ってしみじみします。\nずっと手に持っていたくなる子です。\n\n▷ プロフィールよりお問い合わせください🐾`
+    ],
+    pro: [
+      (kw, th) => `新しい作品が完成いたしました🧶\n\n${kw ? kw + '\n\n' : ''}制作期間は約1ヶ月。\n羊毛フェルトならではの温かみのある毛並みと、\n柔らかな表情が仕上がりのポイントです。\n\n▷ オーダーのご依頼はプロフィールよりどうぞ`,
+      (kw, th) => `世界にひとつだけの羊毛フェルトを。\n\n${kw ? kw + '\n\n' : ''}ひとつひとつ手作業で、約1ヶ月かけて仕上げました。\nご愛猫・ご愛犬へのギフトにもご利用いただいています。\n\n▷ NSすぱいらる工房 オーダー受付中`,
+      (kw, th) => `完成作品のご紹介です🐾\n\n${kw ? kw + '\n\n' : ''}素材から丁寧に選び、\n毛並みの向きや表情のディテールにこだわって仕上げました。\nその子だけの1点ものです。\n\n▷ お問い合わせはプロフィールのリンクから`
+    ],
+    casual: [
+      (kw, th) => `できた〜！！かわいすぎない？？🎉🧶\n\n${kw ? kw + '\n\n' : ''}1ヶ月かけて作ったんだけど\n自分でびっくりするくらいかわいくなった笑（親バカ）\nオーダー気になる方はDMかコメントへ！`,
+      (kw, th) => `完成したよ〜🐱✨\n\n${kw ? kw + '\n\n' : ''}いつもより手こずったけど\nその分愛着わきすぎてる笑\nプロフからオーダーできます！`,
+      (kw, th) => `新作できたよ！🧶\n\n${kw ? kw + '\n\n' : ''}こういう瞬間があるから羊毛フェルトやめられない笑\n1ヶ月の制作、最高に楽しかったです。\nオーダー受付中です〜！`
+    ],
+    storytell: [
+      (kw, th) => `最後に目を入れた瞬間、\nふっと息を吐いたような気がします。\n\n${kw ? kw + '\n\n' : ''}1ヶ月、ずっとそばで作り続けた子。\nこの子が誰かのそばに寄り添えますように🐾\n\n▷ NSすぱいらる工房`,
+      (kw, th) => `毛のかたまりが、ある日突然「その子」になる瞬間があります。\n\n${kw ? kw + '\n\n' : ''}羊毛フェルトは、記憶を形にする仕事だと思っています🧶\n\n約1ヶ月の制作期間を経て、完成しました。\n\n▷ オーダー受付中`,
+      (kw, th) => `お届けするまでの1ヶ月、\nずっとそばに置いて仕上げました。\n\n${kw ? kw + '\n\n' : ''}小さくても、ちゃんとその子がいる。\nそう感じてもらえたら嬉しいです🐱\n\n▷ NSすぱいらる工房 オーダー受付中`
+    ]
+  },
+
+  story: {
+    warm: [
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `質問です🐾\n\n${kw ? kw + '\n\n' : ''}次の作品、どっちが見たいですか？\n\n👆 A案  👇 B案\n\n気軽に答えてくれたら嬉しいです🌸`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `${thHas(th, 'サラ×作品チェック') ? '監督、チェック中です🐱\n' : 'サラ監督の今日🐱\n'}${kw ? '\n' + kw + '\n' : '\n'}羊毛フェルト作家の工房にいる猫です。\nプロフィールから作品も見てもらえたら嬉しいです🐾`;
+        return `今日の工房から🧶\n\n${kw ? kw + '\n\n' : ''}${th.filter(t=>!t.startsWith('サラ')).length ? th.filter(t=>!t.startsWith('サラ')).map(t=>t.replace(/.*\s/,'')).join('と') + 'の時間でした。\n\n' : ''}ゆっくり、ひとつひとつ。今日もがんばります🌸`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `みなさんに聞いてみたいことがあります🧶\n\n${kw ? kw + '\n\n' : ''}どっちが好きですか？\n\n👆 上  👇 下\n\nコメントでも教えてください！`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラ、今日もいます🐱\n\n${kw ? kw + '\n\n' : ''}うちの工房の監督猫です。\n羊毛フェルトのオーダー、プロフィールからどうぞ🐾`;
+        return `制作中のひとコマ🐾\n\n${kw ? kw + '\n\n' : ''}羊毛フェルトのある毎日、とても好きです。\nもうすぐ完成しそう…！楽しみにしていてください✨`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `ちょっとアンケートさせてください🌸\n\n${kw ? kw + '\n\n' : ''}次の制作、どっちから見たいですか？\n\n答えてもらえると制作の参考になります🧶`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `今日のサラ監督🐱\n\n${kw ? kw + '\n\n' : ''}羊毛フェルト作家・ゆいの愛猫です。\nいつもそばで見ていてくれています🐾\nプロフィールから作品もどうぞ。`;
+        return `${th.filter(t=>!t.startsWith('サラ')).length ? th.filter(t=>!t.startsWith('サラ')).map(t=>t.replace(/.*\s/,'')).join('の') + 'の様子です🧶\n\n' : '今日の様子です🧶\n\n'}${kw ? kw + '\n\n' : ''}いつもありがとうございます🌸`;
+      }
+    ],
+    pro: [
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `ご意見をお聞かせください🧶\n\n${kw ? kw + '\n\n' : ''}次の制作にぜひ参考にさせていただきます。`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `工房の様子と、監督猫のサラです🐱\n\n${kw ? kw + '\n\n' : ''}羊毛フェルト作家・NSすぱいらる工房より。\nオーダーはプロフィールからお問い合わせください。`;
+        return `本日の制作風景をお届けします🧶\n\n${kw ? kw + '\n\n' : ''}引き続きよろしくお願いいたします。`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラ監督、今日もチェック中です🐱\n\n${kw ? kw + '\n\n' : ''}NSすぱいらる工房の羊毛フェルト作品は\nプロフィールよりご覧ください。`;
+        return `工房より🐾\n\n${kw ? kw + '\n\n' : ''}丁寧に仕上げています。お楽しみに。`;
+      },
+      (kw, th) => `本日も制作に取り組んでいます🧶\n\n${kw ? kw + '\n\n' : ''}完成をお楽しみにお待ちください。\nご質問はDMにてどうぞ。`
+    ],
+    casual: [
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `質問〜！🐱\n${kw ? kw + '\n' : ''}どっちが好き？投票してね笑\n答えてくれると嬉しいです🧶`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラ〜！！🐱${kw ? '\n' + kw : ''}\n羊毛フェルト作家の監督猫です笑\nプロフの作品も見てね🐾`;
+        return `今日の作業〜🧶\n${kw ? kw + '\n' : ''}${th.filter(t=>!t.startsWith('サラ')).length ? th.filter(t=>!t.startsWith('サラ')).map(t=>t.replace(/.*\s/,'')).join('と') + 'やってます！\n' : ''}もうすぐ完成かな〜？楽しみ！`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `みんなに聞きたいんだけど〜🧶\n${kw ? kw + '\n' : ''}どっちがいい？\n上か下で答えてね笑`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラ監督、今日もいます🐱\n${kw ? kw + '\n' : ''}うちの工房の猫。かわいくない？笑\nプロフからオーダーもできます！`;
+        return `工房の今日🐱\n${kw ? kw + '\n' : ''}地道にコツコツ…💪\nがんばってます笑`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラ、今日の監督業🐱✨\n${kw ? kw + '\n' : ''}羊毛フェルト作家・ゆいの愛猫です。\n作品はプロフから見てね〜🧶`;
+        return `ただいま制作中〜🧶\n${kw ? kw + '\n' : ''}完成したらまた見せるね！`;
+      }
+    ],
+    storytell: [
+      (kw, th) => {
+        if (thHas(th, 'アンケート')) return `少し聞いてもいいですか。\n\n${kw ? kw + '\n\n' : ''}次に作りたいのは2つあって、\nどちらから見たいか教えてもらえたら嬉しいです。\n\nあなたの声が、次の制作になります🧶`;
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `サラが、そばにいます。\n\n${kw ? kw + '\n\n' : ''}羊毛フェルト作家の工房で\nいつも静かに見守ってくれている猫です🐱\n\nプロフィールから作品もご覧ください🐾`;
+        return `今日も針を持って、静かな時間。\n\n${kw ? kw + '\n\n' : ''}明日もがんばります🧶`;
+      },
+      (kw, th) => {
+        if (thHas(th, 'サラ日常') || thHas(th, 'サラ×工房') || thHas(th, 'サラ×作品チェック'))
+          return `工房に、いつもサラがいます。\n\n${kw ? kw + '\n\n' : ''}羊毛フェルト作家・ゆいの愛猫。\n制作を見守り続けてくれる監督です🐱\n\nプロフィールから作品もどうぞ🐾`;
+        return `工房に差し込む光の中で、\nひたすら針を動かす午後。\n\n${kw ? kw + '\n\n' : ''}こういう時間が好きです🐾`;
+      },
+      (kw, th) => `${kw ? kw + '\n\n' : '今日も制作の時間。\n\n'}完成まで、もう少し。\nゆっくり、でも確実に。\n\n今日もありがとうございます🧶`
+    ]
+  }
+};
+
+function generateCaption() {
+  const keywords = document.getElementById('keywords').value.trim();
+  const themes = selectedThemes;
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  document.getElementById('loadingSpinner').classList.add('show');
+  document.getElementById('resultArea').classList.remove('show');
+
+  setTimeout(() => {
+    const tplSet = TEMPLATES[currentType][currentTone];
+    const hashSet = HASHTAG_SETS[currentHashSet];
+    const hashtags = currentType === 'story' ? '' : (hashSet[currentType] || hashSet.reel);
+
+    for (let i = 0; i < 3; i++) {
+      const text = tplSet[i](keywords, themes);
+      document.getElementById('text' + i).textContent = text;
+      document.getElementById('tags' + i).textContent = hashtags;
+      document.getElementById('tags' + i).style.display = hashtags ? 'block' : 'none';
+      document.querySelectorAll('.copy-btn')[i].textContent = 'コピー';
+      document.querySelectorAll('.copy-btn')[i].classList.remove('copied');
+    }
+
+    document.getElementById('loadingSpinner').classList.remove('show');
+    document.getElementById('resultArea').classList.add('show');
+    btn.disabled = false;
+
+    // 最初のタブを選択状態にリセット
+    document.querySelectorAll('.result-tab-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+    document.querySelectorAll('.result-card').forEach((c,i) => c.classList.toggle('show', i===0));
+
+    // カレンダー登録エリアを表示し今日の日付をセット
+    const todayStr = new Date().toISOString().split('T')[0];
+    for (let i = 0; i < 3; i++) {
+      const reg = document.getElementById('calReg' + i);
+      if (reg) { reg.style.display = 'block'; }
+      const di = document.getElementById('calDate' + i);
+      if (di) di.value = todayStr;
+      const msg = document.getElementById('calRegMsg' + i);
+      if (msg) msg.style.display = 'none';
+    }
+  }, 800);
+}
+
+// 投稿文からカレンダーに登録
+function saveToCalFromGen(idx) {
+  const dateInput = document.getElementById('calDate' + idx);
+  const dateVal = dateInput ? dateInput.value : '';
+  if (!dateVal) { alert('日付を選んでください'); return; }
+
+  const textEl = document.getElementById('text' + idx);
+  const memo = textEl ? textEl.textContent.split('\n')[0].slice(0, 20) : '';
+
+  const typeMap = { reel:'reel', feed:'feed', story:'story' };
+  const entryType = typeMap[currentType] || 'reel';
+
+  if (!calEntries[dateVal]) calEntries[dateVal] = [];
+  calEntries[dateVal].push({ type: entryType, memo: memo, posted: false, fromGen: true });
+  saveToStorage();
+
+  const msg = document.getElementById('calRegMsg' + idx);
+  if (msg) { msg.style.display = 'inline'; setTimeout(() => { msg.style.display = 'none'; }, 3000); }
+}
+
+function switchResult(idx) {
+  document.querySelectorAll('.result-tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.result-card').forEach((c,i) => c.classList.toggle('show', i===idx));
+}
+
+// ════ クイックストーリー生成 ════
+const STORY_PATTERNS = [
+  { icon:'🧶', label:'今日の制作',  desc:'作業机の写真1枚',       theme:'今日の制作'  },
+  { icon:'🐱', label:'サラ監督',   desc:'日常の1コマ',          theme:'サラ日常'    },
+  { icon:'🔍', label:'制作アップ', desc:'毛並みのアップ写真',      theme:'今日の制作'  },
+  { icon:'🎨', label:'今日の材料', desc:'使っている羊毛の色',      theme:'今日の材料'  },
+  { icon:'❓', label:'アンケート', desc:'「どっちが好き？」',      theme:'アンケート'  },
+  { icon:'💭', label:'ひとこと',   desc:'今日の気持ち・発見',      theme:'ひとこと'    },
+];
+let storyPatternIdx = 0;
+
+function loadStoryPatternIdx() {
+  try { const s = localStorage.getItem('ns_story_pattern_idx'); if (s !== null) storyPatternIdx = parseInt(s); } catch(e) {}
+}
+function saveStoryPatternIdx() {
+  try { localStorage.setItem('ns_story_pattern_idx', String(storyPatternIdx)); } catch(e) {}
+}
+function renderQuickStoryPattern() {
+  const grid = document.getElementById('storyPatternGrid');
+  if (!grid) return;
+  grid.innerHTML = STORY_PATTERNS.map((p, i) => {
+    const selected = i === storyPatternIdx;
+    return `
+      <div onclick="selectStoryPattern(${i})" style="
+        background:${selected ? '#3aaa5a' : 'white'};
+        border:2px solid ${selected ? '#3aaa5a' : '#d0e8d8'};
+        border-radius:10px; padding:10px 6px; text-align:center; cursor:pointer;
+        transition:all 0.15s;
+        box-shadow:${selected ? '0 2px 10px rgba(58,170,90,0.3)' : 'none'};
+      ">
+        <div style="font-size:20px;margin-bottom:4px;">${p.icon}</div>
+        <div style="font-size:10px;font-weight:700;color:${selected ? 'white' : '#3d2b1f'};">${p.label}</div>
+        <div style="font-size:9px;color:${selected ? 'rgba(255,255,255,0.8)' : '#a08070'};margin-top:2px;">${p.desc}</div>
+      </div>
+    `;
+  }).join('');
+}
+function selectStoryPattern(i) {
+  storyPatternIdx = i;
+  saveStoryPatternIdx();
+  renderQuickStoryPattern();
+  document.getElementById('quickStoryResult').style.display = 'none';
+}
+// 後方互換（次のパターンボタン用）
+function prevStoryPattern() { selectStoryPattern((storyPatternIdx - 1 + STORY_PATTERNS.length) % STORY_PATTERNS.length); }
+function nextStoryPattern() { selectStoryPattern((storyPatternIdx + 1) % STORY_PATTERNS.length); }
+function generateQuickStory() {
+  const p = STORY_PATTERNS[storyPatternIdx];
+  const tplSet = TEMPLATES['story']['warm'];
+  let text = '';
+  for (let i = 0; i < tplSet.length; i++) {
+    const t = tplSet[i]('', [p.theme]);
+    if (t && t.length > 10) { text = t; break; }
+  }
+  document.getElementById('quickStoryText').textContent = text;
+  document.getElementById('quickStoryResult').style.display = 'block';
+  const btn = document.getElementById('quickStoryCopyBtn');
+  btn.textContent = 'コピー'; btn.style.background = '#fdf0eb'; btn.style.color = '#c26b5a';
+}
+function advanceAndRegenerate() {
+  selectStoryPattern((storyPatternIdx + 1) % STORY_PATTERNS.length);
+  generateQuickStory();
+}
+function copyQuickStory() {
+  const text = document.getElementById('quickStoryText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('quickStoryCopyBtn');
+    btn.textContent = '✓ コピーしました'; btn.style.background = '#e8f5e8'; btn.style.color = '#3aaa5a';
+    setTimeout(() => { btn.textContent = 'コピー'; btn.style.background = '#fdf0eb'; btn.style.color = '#c26b5a'; }, 2000);
+  });
+}
+
+// ════ 設定の記憶・復元 ════
+function saveGenSettings() {
+  try {
+    localStorage.setItem('ns_gen_type', currentType);
+    localStorage.setItem('ns_gen_tone', currentTone);
+    localStorage.setItem('ns_gen_themes', JSON.stringify(selectedThemes));
+    localStorage.setItem('ns_gen_hashset', String(currentHashSet));
+    const kw = document.getElementById('keywords');
+    if (kw) localStorage.setItem('ns_gen_keywords', kw.value);
+  } catch(e) {}
+}
+function loadGenSettings() {
+  try {
+    const type    = localStorage.getItem('ns_gen_type');
+    const tone    = localStorage.getItem('ns_gen_tone');
+    const themes  = localStorage.getItem('ns_gen_themes');
+    const hashSet = localStorage.getItem('ns_gen_hashset');
+    const kw      = localStorage.getItem('ns_gen_keywords');
+    if (type) {
+      currentType = type;
+      document.querySelectorAll('.type-btn').forEach(b => {
+        b.classList.toggle('selected', (b.getAttribute('onclick') || '').includes(`'${type}'`));
+      });
+    }
+    if (tone) {
+      currentTone = tone;
+      document.querySelectorAll('.tone-btn').forEach(b => {
+        b.classList.toggle('selected', (b.getAttribute('onclick') || '').includes(`'${tone}'`));
+      });
+    }
+    if (themes) {
+      selectedThemes = JSON.parse(themes);
+      document.querySelectorAll('.theme-chip').forEach(chip => {
+        chip.classList.toggle('selected', selectedThemes.includes(chip.textContent.trim()));
+      });
+    }
+    if (hashSet !== null) selectHashSet(parseInt(hashSet));
+    if (kw) { const kwEl = document.getElementById('keywords'); if (kwEl) kwEl.value = kw; }
+    updateHashPreview();
+  } catch(e) {}
+}
+
+// ════ お気に入りプリセット ════
+let genPresets = [];
+function loadPresets() {
+  try { const s = localStorage.getItem('ns_gen_presets'); if (s) genPresets = JSON.parse(s); } catch(e) {}
+}
+function savePresetsStorage() {
+  try { localStorage.setItem('ns_gen_presets', JSON.stringify(genPresets)); } catch(e) {}
+}
+function togglePresetInput() {
+  const area = document.getElementById('presetInputArea');
+  const showing = area.style.display === 'flex';
+  area.style.display = showing ? 'none' : 'flex';
+  area.style.flexDirection = 'column';
+  if (!showing) setTimeout(() => document.getElementById('presetNameInput').focus(), 50);
+}
+function confirmSavePreset() {
+  const input = document.getElementById('presetNameInput');
+  const name = input ? input.value.trim() : '';
+  if (!name) { input.focus(); return; }
+  const preset = {
+    id: Date.now(), name,
+    type: currentType, tone: currentTone,
+    themes: [...selectedThemes], hashSet: currentHashSet,
+    keywords: (document.getElementById('keywords') || {}).value || ''
+  };
+  genPresets.unshift(preset);
+  if (genPresets.length > 8) genPresets = genPresets.slice(0, 8);
+  savePresetsStorage();
+  renderPresets();
+  input.value = '';
+  document.getElementById('presetInputArea').style.display = 'none';
+}
+function loadPreset(id) {
+  const p = genPresets.find(x => x.id === id);
+  if (!p) return;
+  currentType = p.type;
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.toggle('selected', (b.getAttribute('onclick') || '').includes(`'${p.type}'`));
+  });
+  currentTone = p.tone;
+  document.querySelectorAll('.tone-btn').forEach(b => {
+    b.classList.toggle('selected', (b.getAttribute('onclick') || '').includes(`'${p.tone}'`));
+  });
+  selectedThemes = [...p.themes];
+  document.querySelectorAll('.theme-chip').forEach(chip => {
+    chip.classList.toggle('selected', selectedThemes.includes(chip.textContent.trim()));
+  });
+  selectHashSet(p.hashSet);
+  const kwEl = document.getElementById('keywords');
+  if (kwEl) kwEl.value = p.keywords || '';
+  updateHashPreview();
+}
+function deletePreset(id) {
+  genPresets = genPresets.filter(x => x.id !== id);
+  savePresetsStorage(); renderPresets();
+}
+function renderPresets() {
+  const list = document.getElementById('presetList');
+  if (!list) return;
+  if (genPresets.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = genPresets.map(p => `
+    <div style="display:inline-flex;align-items:center;gap:4px;background:#fff8f5;border:1.5px solid #e8c4b8;border-radius:20px;padding:5px 10px 5px 12px;">
+      <span onclick="loadPreset(${p.id})" style="font-size:11px;font-weight:700;color:#c26b5a;cursor:pointer;" title="この設定を呼び出す">${p.name}</span>
+      <button onclick="deletePreset(${p.id})" style="background:none;border:none;color:#c0a898;font-size:14px;cursor:pointer;padding:0;line-height:1;">×</button>
+    </div>
+  `).join('');
+}
+
+function copyText(idx) {
+  const text = document.getElementById('text' + idx).textContent;
+  const tags = document.getElementById('tags' + idx).textContent;
+  const full = text + '\n\n' + tags;
+  navigator.clipboard.writeText(full).then(() => {
+    const btn = document.querySelectorAll('.copy-btn')[idx];
+    btn.textContent = '✓ コピーしました';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'コピー';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>

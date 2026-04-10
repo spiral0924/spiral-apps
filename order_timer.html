@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐱 羊毛フェルト 作業タイマー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;background:#fff5f7;color:#444;min-height:100vh;}
+h2{font-size:1rem;color:#c06080;margin-bottom:8px;}
+.app{max-width:900px;margin:0 auto;padding:12px;}
+.app-title{text-align:center;font-size:1.3rem;color:#c06080;font-weight:bold;margin-bottom:12px;}
+
+/* ---- タイマー ---- */
+.timer-card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #f0c0c840;margin-bottom:12px;}
+.time-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0;}
+.time-block{text-align:center;}
+.time-label{font-size:0.72rem;color:#a08090;margin-bottom:2px;}
+.time-value.main{font-size:2.6rem;font-weight:bold;color:#e06080;letter-spacing:2px;}
+.time-value{font-size:1.4rem;color:#c06080;}
+.time-divider{font-size:1.4rem;color:#d0a0b0;align-self:flex-end;padding-bottom:4px;}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+button{padding:8px 18px;border:none;border-radius:20px;font-size:0.9rem;cursor:pointer;font-family:inherit;}
+.btn-start{background:#e06080;color:#fff;font-weight:bold;}
+.btn-start:hover{background:#c04060;}
+.btn-pause{background:#f0a0b0;color:#fff;}
+.btn-pause:hover{background:#d08090;}
+.btn-done{background:#80d0a0;color:#fff;}
+.btn-done:hover{background:#60b080;}
+.btn-sub{background:#f0e0e8;color:#c06080;font-size:0.8rem;padding:6px 12px;}
+.btn-sub:hover{background:#e0c8d0;}
+.btn-danger{background:#ffcccc;color:#c00000;font-size:0.8rem;padding:6px 12px;}
+.btn-danger:hover{background:#ffaaaa;}
+.step-name{text-align:center;font-size:0.9rem;color:#a06070;margin-top:4px;}
+.save-badge{text-align:center;font-size:0.78rem;color:#c06080;min-height:18px;margin-top:4px;}
+
+/* ポモドーロ */
+.pomo-row{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+.pomo-row label{font-size:0.85rem;color:#a08090;}
+.pomo-display{font-size:0.9rem;color:#e08040;font-weight:bold;min-width:60px;text-align:center;}
+
+/* ---- メインレイアウト ---- */
+.main-layout{display:flex;gap:12px;align-items:flex-start;}
+.left-col{flex:0 0 260px;min-width:0;}
+.right-col{flex:1;min-width:0;}
+.panel-row{display:flex;gap:12px;align-items:flex-start;}
+.panel-half{flex:1;min-width:0;}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 8px #f0c0c840;margin-bottom:12px;}
+
+/* オーダー一覧 */
+.order-list{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;}
+.order-item{padding:10px 10px;border-radius:10px;background:#fff0f4;cursor:pointer;font-size:0.95rem;display:flex;align-items:center;gap:6px;border:2px solid transparent;}
+.order-item.active{border-color:#e06080;background:#ffe0e8;}
+.order-item.done-order{opacity:0.5;}
+.order-name{flex:1;font-size:0.88rem;font-weight:bold;color:#555;word-break:break-all;line-height:1.4;}
+.order-move{background:none;border:none;color:#c0b0b8;cursor:pointer;padding:0 1px;font-size:0.85rem;line-height:1.2;display:block;}
+.order-move:hover{color:#e06080;}
+.order-del{background:none;border:none;color:#c08090;cursor:pointer;padding:0 2px;font-size:1rem;line-height:1;}
+.order-del:hover{color:#e04060;}
+.del-confirm-row{background:#fff0f0;border:1px solid #f0c0c0;border-radius:8px;padding:6px 10px;font-size:0.82rem;display:flex;align-items:center;gap:8px;margin-top:2px;}
+.del-yes{background:#e06060;color:#fff;padding:3px 10px;border-radius:8px;font-size:0.8rem;}
+.del-no{background:#e0e0e0;color:#555;padding:3px 10px;border-radius:8px;font-size:0.8rem;}
+.order-edit{background:none;border:none;color:#c0a0b0;cursor:pointer;padding:0 2px;font-size:0.85rem;line-height:1;}
+.order-edit:hover{color:#e06080;}
+.rename-row{background:#fff8fa;border:1px solid #f0c0d0;border-radius:8px;padding:6px 10px;font-size:0.82rem;display:flex;align-items:center;gap:6px;margin-top:2px;}
+.rename-row input{flex:1;padding:4px 8px;border:1px solid #e0c0c8;border-radius:6px;font-size:0.85rem;font-family:inherit;}
+.rename-ok{background:#e06080;color:#fff;padding:3px 10px;border-radius:8px;font-size:0.8rem;}
+.rename-cancel{background:#e0e0e0;color:#555;padding:3px 10px;border-radius:8px;font-size:0.8rem;}
+.order-deadline{font-size:0.85rem;padding:2px 7px;border-radius:5px;white-space:nowrap;display:inline-block;margin-bottom:3px;}
+.deadline-normal{color:#a08090;}
+.deadline-soon{background:#fff3cd;color:#d08000;font-weight:bold;}
+.deadline-over{background:#ffdddd;color:#c00000;font-weight:bold;}
+.add-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.add-row input{flex:1;min-width:0;padding:6px 10px;border:1px solid #e0c0c8;border-radius:10px;font-size:0.85rem;font-family:inherit;}
+.add-row select{padding:6px 8px;border:1px solid #e0c0c8;border-radius:10px;font-size:0.82rem;font-family:inherit;background:#fff;}
+.add-row button{padding:6px 12px;font-size:0.85rem;}
+
+/* 制作工程 */
+.step-list{list-style:none;display:flex;flex-direction:column;gap:4px;}
+.step-item{padding:7px 8px;border-radius:8px;font-size:0.82rem;display:flex;align-items:center;gap:6px;background:#f8f0f4;transition:background 0.15s;}
+.step-item.s-active{background:#ffe8f0;font-weight:bold;border-left:3px solid #e06080;}
+.step-item.s-done{background:#e8f8ee;color:#70a880;}
+.step-row-main{flex:1;display:flex;align-items:center;gap:6px;cursor:pointer;min-width:0;}
+.step-chk-area{font-size:1.05rem;flex:0 0 auto;user-select:none;}
+.step-info{flex:1;min-width:0;}
+.step-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.step-time-est{color:#b09090;font-size:0.72rem;}
+.step-time-act{color:#e06080;font-size:0.72rem;margin-left:3px;}
+.step-done-btn{background:none;border:1px solid #d0c0c8;border-radius:6px;color:#a08090;font-size:0.75rem;padding:2px 7px;cursor:pointer;flex:0 0 auto;white-space:nowrap;}
+.step-done-btn:hover{background:#e8f8ee;border-color:#80c090;color:#50a070;}
+.step-done-btn.is-done{background:#e8f8ee;border-color:#80c090;color:#50a070;}
+.step-done-btn.is-done:hover{background:#fff0f0;border-color:#e08090;color:#c06070;}
+.step-hint{font-size:0.7rem;color:#b0a0a8;text-align:center;margin-top:6px;}
+
+/* 進捗サマリー */
+.summary-list{list-style:none;display:flex;flex-direction:column;gap:4px;}
+.summary-item{font-size:0.8rem;padding:5px 8px;border-radius:6px;background:#f8f0f4;display:flex;align-items:center;gap:6px;}
+.summary-item.s-over{background:#fff0e0;}
+.summary-bar-wrap{flex:1;background:#f0e0e8;border-radius:4px;height:6px;overflow:hidden;}
+.summary-bar{height:6px;border-radius:4px;background:#e06080;}
+.summary-bar.over{background:#e08040;}
+.summary-times{white-space:nowrap;color:#a08090;font-size:0.75rem;}
+
+/* 日次ログ */
+.daily-chart{display:flex;align-items:flex-end;gap:4px;height:80px;margin-top:8px;padding:0 4px;}
+.daily-bar-wrap{display:flex;flex-direction:column;align-items:center;flex:1;}
+.daily-bar{width:100%;background:#f0b0c0;border-radius:4px 4px 0 0;min-height:2px;}
+.daily-bar.illust{background:#90c8e8;}
+.daily-label{font-size:0.65rem;color:#a08090;margin-top:2px;white-space:nowrap;}
+.daily-val{font-size:0.62rem;color:#c06080;}
+.daily-val.illust{color:#4090b0;}
+.daily-empty{font-size:0.8rem;color:#c0a0b0;text-align:center;padding:20px 0;}
+.daily-legend{display:flex;gap:12px;justify-content:center;margin-top:6px;font-size:0.75rem;color:#a08090;}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle;}
+
+/* データ管理 */
+.data-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+
+/* カレンダー */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.cal-title{font-size:1rem;font-weight:bold;color:#c06080;}
+.cal-nav{background:none;border:1px solid #e0c0c8;border-radius:8px;padding:3px 10px;cursor:pointer;color:#c06080;font-size:0.9rem;}
+.cal-nav:hover{background:#fff0f4;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-dow{text-align:center;font-size:0.7rem;color:#a08090;padding:2px 0;font-weight:bold;}
+.cal-dow.sun{color:#e06060;}
+.cal-dow.sat{color:#6080e0;}
+.cal-day{min-height:48px;border-radius:8px;padding:3px;background:#fdf8fa;position:relative;font-size:0.75rem;}
+.cal-day.today{background:#fff0f4;border:2px solid #e06080;}
+.cal-day.other-month{opacity:0.35;}
+.cal-day .cal-num{font-size:0.75rem;color:#888;line-height:1.2;}
+.cal-day.today .cal-num{color:#e06080;font-weight:bold;}
+.cal-day.sun .cal-num{color:#e06060;}
+.cal-day.sat .cal-num{color:#6080e0;}
+.cal-chip{font-size:0.62rem;border-radius:4px;padding:1px 4px;margin-top:2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;display:block;}
+.cal-chip.felt{background:#ffd0dd;color:#c04060;}
+.cal-chip.illust{background:#d0e8ff;color:#2060a0;}
+.cal-chip.done{background:#d8f0e0;color:#408060;text-decoration:line-through;}
+
+/* 確認ダイアログ */
+.confirm-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:1000;align-items:center;justify-content:center;}
+.confirm-overlay.show{display:flex;}
+.confirm-box{background:#fff;border-radius:16px;padding:24px;max-width:300px;width:90%;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
+.confirm-box p{margin-bottom:16px;color:#444;font-size:0.95rem;line-height:1.6;white-space:pre-line;}
+.confirm-btns{display:flex;gap:10px;justify-content:center;}
+
+@media(max-width:600px){
+  .main-layout{flex-direction:column;}
+  .left-col{flex:none;width:100%;}
+  .panel-row{flex-direction:column;}
+  .time-value.main{font-size:2rem;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-title">🐱 羊毛フェルト 作業タイマー</div>
+
+  <div class="timer-card">
+    <div class="time-row">
+      <div class="time-block">
+        <div class="time-label">今回の作業</div>
+        <div class="time-value main" id="timerDisplay">00:00:00</div>
+      </div>
+      <div class="time-divider">／</div>
+      <div class="time-block">
+        <div class="time-label">今日の作業量</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;">
+          <div style="text-align:center;">
+            <div style="font-size:0.68rem;color:#c06080;">🐱 羊毛フェルト</div>
+            <div class="time-value" id="totalFelt">00:00:00</div>
+          </div>
+          <div style="font-size:1rem;color:#d0b0c0;align-self:flex-end;padding-bottom:2px;">＋</div>
+          <div style="text-align:center;">
+            <div style="font-size:0.68rem;color:#4090b0;">🎨 イラスト</div>
+            <div class="time-value" id="totalIllust" style="color:#4090b0;">00:00:00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="step-name" id="currentStepName">— オーダーを選択してください —</div>
+    <div class="btn-row">
+      <button class="btn-start" id="btnStart" onclick="startTimer()">▶ 開始</button>
+      <button class="btn-pause" onclick="pauseTimer(false)">⏸ 一時停止</button>
+      <button class="btn-done" onclick="completeOrder()">✅ 完成！</button>
+      <button class="btn-sub" onclick="toggleManualAdd()">⏱ 時間を手動追加</button>
+    </div>
+    <div id="manualAddRow" style="display:none;margin-top:8px;background:#fff8fa;border:1px solid #f0c0d0;border-radius:10px;padding:10px;text-align:center;">
+      <div style="font-size:0.82rem;color:#a06070;margin-bottom:8px;">時間を修正する</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">
+        <input type="number" id="manualH" min="0" max="23" value="0" style="width:52px;padding:4px;border:1px solid #e0c0c8;border-radius:6px;text-align:center;font-size:0.95rem;">
+        <span style="color:#a08090;">時間</span>
+        <input type="number" id="manualM" min="0" max="59" value="0" style="width:52px;padding:4px;border:1px solid #e0c0c8;border-radius:6px;text-align:center;font-size:0.95rem;">
+        <span style="color:#a08090;">分</span>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+        <button class="btn-start" style="padding:5px 16px;" onclick="applyManualTime(1)">＋ 追加</button>
+        <button style="background:#f0a0b0;color:#fff;padding:5px 16px;border:none;border-radius:20px;cursor:pointer;font-family:inherit;" onclick="applyManualTime(-1)">－ 減らす</button>
+        <button class="btn-sub" style="padding:5px 10px;" onclick="toggleManualAdd()">キャンセル</button>
+      </div>
+    </div>
+    <div class="pomo-row">
+      <label><input type="checkbox" id="pomoCheck" onchange="togglePomo()"> 🍅 ポモドーロ</label>
+      <span style="font-size:0.8rem;color:#b0a0a0;">25分作業 → 5分休憩</span>
+      <span class="pomo-display" id="pomoDisplay"></span>
+    </div>
+    <div class="save-badge" id="saveBadge"></div>
+  </div>
+
+  <div class="main-layout">
+    <div class="left-col">
+      <div class="card">
+        <h2>📋 オーダー一覧</h2>
+        <ul class="order-list" id="orderList"></ul>
+        <div class="add-row">
+          <input type="text" id="newOrderName" placeholder="オーダー名" onkeydown="if(event.key==='Enter')addOrder()">
+          <select id="newOrderType">
+            <option value="felt">🐱 羊毛フェルト</option>
+            <option value="illust">🎨 イラスト</option>
+          </select>
+          <button class="btn-start" onclick="addOrder()">＋</button>
+        </div>
+        <div class="add-row" style="margin-top:4px;">
+          <label style="font-size:0.8rem;color:#a08090;white-space:nowrap;">📅 締め切り</label>
+          <input type="date" id="newOrderDeadline" style="flex:1;padding:5px 8px;border:1px solid #e0c0c8;border-radius:10px;font-size:0.82rem;font-family:inherit;">
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="panel-row">
+        <div class="panel-half card">
+          <h2>📊 進捗サマリー</h2>
+          <ul class="summary-list" id="summaryList"><li style="font-size:0.8rem;color:#c0a0b0;">オーダーを選択してください</li></ul>
+        </div>
+        <div class="panel-half card">
+          <h2>🔧 制作工程</h2>
+          <ul class="step-list" id="stepList"><li style="font-size:0.8rem;color:#c0a0b0;">オーダーを選択してください</li></ul>
+          <div class="step-hint" id="stepHint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <h2 style="margin:0;">📅 今日の作業ログ</h2>
+          <button class="btn-danger" onclick="confirmClearDaily()">🗑 ログをリセット</button>
+        </div>
+        <div id="todaySummary" style="display:flex;gap:12px;margin-bottom:8px;flex-wrap:wrap;"></div>
+        <div class="daily-chart" id="dailyChart"><div class="daily-empty">まだ記録がありません</div></div>
+        <div id="dailyLegend" class="daily-legend"></div>
+      </div>
+
+      <div class="card">
+        <div class="cal-header">
+          <button class="cal-nav" onclick="calMove(-1)">◀</button>
+          <span class="cal-title" id="calTitle"></span>
+          <button class="cal-nav" onclick="calMove(1)">▶</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>💾 データ管理</h2>
+        <div class="data-row">
+          <button class="btn-sub" onclick="exportData()">📤 エクスポート（バックアップ）</button>
+          <label class="btn-sub" style="cursor:pointer;">📥 インポート（復元）<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="btn-start" id="confirmYes">はい</button>
+      <button class="btn-sub" onclick="closeConfirm()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 日本時間でYYYY-MM-DDを返す
+function localDate(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+const TEMPLATES = {
+  felt: { label:'🐱 羊毛フェルト', steps:[
+    {name:'目の制作',estH:1},{name:'顔の土台',estH:6},{name:'耳の作成',estH:2},
+    {name:'耳の装着',estH:2},{name:'顔の植毛',estH:8},{name:'整える',estH:3},
+    {name:'手・足・しっぽの土台',estH:4},{name:'体の土台',estH:7},
+    {name:'手・足・しっぽの植毛',estH:10},{name:'体の植毛',estH:20},
+    {name:'最後の調整',estH:2},{name:'耳毛・ひげ',estH:1}
+  ]},
+  illust: { label:'🎨 イラスト', steps:[
+    {name:'下書き',estH:0.5},{name:'色塗り',estH:2}
+  ]}
+};
+
+let orders=[], logs=[], dailyLogs={}, selectedId=null;
+let running=false, timerInterval=null, timerStartTs=null, timerBaseElapsed=0;
+let pomoEnabled=false, pomoPhase='work', pomoRemain=25*60, pomoInterval=null;
+let pomoBreakFinished=false;
+const POMO_WORK=25*60, POMO_BREAK=5*60;
+
+function loadAll(){
+  try{ orders=JSON.parse(localStorage.getItem('wf_orders')||'[]'); }catch(e){ orders=[]; }
+  try{ logs=JSON.parse(localStorage.getItem('wf_logs')||'[]'); }catch(e){ logs=[]; }
+  try{ dailyLogs=JSON.parse(localStorage.getItem('wf_dailyLogs')||'{}'); }catch(e){ dailyLogs={}; }
+}
+function saveAll(){
+  localStorage.setItem('wf_orders',JSON.stringify(orders));
+  localStorage.setItem('wf_logs',JSON.stringify(logs));
+  localStorage.setItem('wf_dailyLogs',JSON.stringify(dailyLogs));
+}
+function cur(){ return orders.find(o=>o.id===selectedId)||null; }
+
+function addOrder(){
+  const name=document.getElementById('newOrderName').value.trim();
+  if(!name){ showSaveBadge('⚠ オーダー名を入力してください'); return; }
+  const type=document.getElementById('newOrderType').value;
+  const tmpl=TEMPLATES[type];
+  const deadline=document.getElementById('newOrderDeadline').value||'';
+  const o={id:Date.now(),name,type,done:false,elapsed:0,running:false,stepIdx:0,deadline,
+    steps:tmpl.steps.map(s=>({name:s.name,estH:s.estH,status:'pending',time:0}))};
+  o.steps[0].status='active';
+  orders.push(o); saveAll();
+  document.getElementById('newOrderName').value='';
+  document.getElementById('newOrderDeadline').value='';
+  renderOrders(); selectOrder(o.id);
+  showSaveBadge('✅ オーダーを追加しました');
+}
+
+function selectOrder(id){
+  if(running) pauseTimer(false);
+  selectedId=id;
+  renderOrders(); renderSteps(); renderSummary(); updateDisplay();
+}
+
+function deleteOrder(id,e){
+  e.stopPropagation();
+  const ex=document.getElementById('del-'+id); if(ex){ ex.remove(); return; }
+  const li=e.target.closest('.order-item');
+  const row=document.createElement('div');
+  row.id='del-'+id; row.className='del-confirm-row';
+  row.innerHTML=`<span>本当に削除しますか？</span>
+    <button class="del-yes" onclick="confirmDelete(${id})">削除</button>
+    <button class="del-no" onclick="cancelDelete(${id})">キャンセル</button>`;
+  li.after(row);
+}
+function confirmDelete(id){
+  if(selectedId===id){ if(running) pauseTimer(false); selectedId=null; }
+  orders=orders.filter(o=>o.id!==id);
+  saveAll(); renderAll();
+}
+function cancelDelete(id){ const r=document.getElementById('del-'+id); if(r) r.remove(); }
+
+function startRename(id,e){
+  e.stopPropagation();
+  const ex=document.getElementById('rename-'+id); if(ex){ ex.remove(); return; }
+  const li=e.target.closest('.order-item');
+  const o=orders.find(x=>x.id===id); if(!o) return;
+  const row=document.createElement('div');
+  row.id='rename-'+id; row.className='rename-row';
+  row.style.cssText='flex-direction:column;align-items:stretch;gap:6px;';
+  row.innerHTML=`<div style="display:flex;gap:6px;align-items:center;">
+      <span style="font-size:0.78rem;color:#a08090;white-space:nowrap;">名前</span>
+      <input type="text" id="rename-input-${id}" value="${o.name}" maxlength="30" style="flex:1;padding:4px 8px;border:1px solid #e0c0c8;border-radius:6px;font-size:0.85rem;font-family:inherit;">
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span style="font-size:0.78rem;color:#a08090;white-space:nowrap;">📅 締め切り</span>
+      <input type="date" id="rename-dl-${id}" value="${o.deadline||''}" style="flex:1;padding:4px 8px;border:1px solid #e0c0c8;border-radius:6px;font-size:0.82rem;font-family:inherit;">
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="rename-ok" onclick="confirmRename(${id})">変更</button>
+      <button class="rename-cancel" onclick="cancelRename(${id})">キャンセル</button>
+    </div>`;
+  li.after(row);
+  setTimeout(()=>{ const inp=document.getElementById('rename-input-'+id); if(inp){ inp.focus(); inp.select(); } },50);
+  document.getElementById('rename-input-'+id).addEventListener('keydown',ev=>{ if(ev.key==='Enter') confirmRename(id); });
+}
+function confirmRename(id){
+  const inp=document.getElementById('rename-input-'+id); if(!inp) return;
+  const newName=inp.value.trim();
+  if(!newName){ showSaveBadge('⚠ 名前を入力してください'); return; }
+  const o=orders.find(x=>x.id===id); if(!o) return;
+  o.name=newName;
+  o.deadline=document.getElementById('rename-dl-'+id).value||'';
+  saveAll(); cancelRename(id); renderOrders();
+  showSaveBadge('✅ 変更しました');
+}
+function cancelRename(id){ const r=document.getElementById('rename-'+id); if(r) r.remove(); }
+
+function moveOrder(id,dir,e){
+  e.stopPropagation();
+  const idx=orders.findIndex(o=>o.id===id); if(idx<0) return;
+  const newIdx=idx+dir;
+  if(newIdx<0||newIdx>=orders.length) return;
+  const tmp=orders[idx]; orders[idx]=orders[newIdx]; orders[newIdx]=tmp;
+  saveAll(); renderOrders();
+}
+
+function deadlineHtml(dl){
+  if(!dl) return '';
+  const today=localDate();
+  const diff=Math.ceil((new Date(dl)-new Date(today))/(1000*60*60*24));
+  let cls='deadline-normal', label='';
+  if(diff<0){ cls='deadline-over'; label=`📅 ${dl}（${Math.abs(diff)}日超過）`; }
+  else if(diff<=3){ cls='deadline-soon'; label=`📅 ${dl}（あと${diff}日）`; }
+  else{ label=`📅 ${dl}`; }
+  return `<span class="order-deadline ${cls}">${label}</span>`;
+}
+
+function completeOrder(){
+  const o=cur(); if(!o) return;
+  if(running) pauseTimer(false);
+  o.done=true;
+  o.steps.forEach(s=>{ if(s.status!=='done') s.status='done'; });
+  saveAll(); renderOrders(); renderSteps(); renderSummary();
+  showSaveBadge('🎉 完成おめでとうございます！');
+}
+
+function renderOrders(){
+  const ul=document.getElementById('orderList');
+  ul.innerHTML='';
+  if(!orders.length){
+    ul.innerHTML='<li style="font-size:0.8rem;color:#c0a0b0;text-align:center;padding:8px;">まだオーダーがありません</li>';
+    return;
+  }
+  orders.forEach(o=>{
+    const li=document.createElement('li');
+    li.className='order-item'+(o.id===selectedId?' active':'')+(o.done?' done-order':'');
+    const prog=o.steps.filter(s=>s.status==='done').length;
+    const emoji=TEMPLATES[o.type].label.split(' ')[0];
+    const dlHtml=deadlineHtml(o.deadline);
+    const idx=orders.indexOf(o);
+    li.innerHTML=`<div style="display:flex;flex-direction:column;margin-right:2px;">
+        <button class="order-move" onclick="moveOrder(${o.id},-1,event)" title="上へ">▲</button>
+        <button class="order-move" onclick="moveOrder(${o.id},1,event)" title="下へ">▼</button>
+      </div>
+      <div style="flex:1;min-width:0;">
+        ${dlHtml}
+        <div class="order-name">${emoji} ${o.name}</div>
+      </div>
+      <span style="font-size:0.78rem;color:#b09090;white-space:nowrap;">${prog}/${o.steps.length}</span>
+      <button class="order-edit" onclick="startRename(${o.id},event)" title="名前と締め切りを変更">✏️</button>
+      <button class="order-del" onclick="deleteOrder(${o.id},event)" title="削除">✕</button>`;
+    li.addEventListener('click',()=>selectOrder(o.id));
+    ul.appendChild(li);
+  });
+}
+
+function setActiveStep(idx){
+  const o=cur(); if(!o) return;
+  if(running) pauseTimer(false);
+  o.steps.forEach((s,i)=>{ if(i!==idx && s.status==='active') s.status='pending'; });
+  if(o.steps[idx].status==='done') o.steps[idx].status='active';
+  else o.steps[idx].status='active';
+  o.stepIdx=idx; o.elapsed=0;
+  showSaveBadge(`▶ 「${o.steps[idx].name}」を現在の工程に設定しました`);
+  saveAll(); renderSteps(); renderSummary(); updateDisplay();
+}
+
+function toggleStepDone(idx,e){
+  e.stopPropagation();
+  const o=cur(); if(!o) return;
+  const s=o.steps[idx];
+  if(s.status==='done'){
+    s.status='pending'; s.time=0;
+    const hasActive=o.steps.some(st=>st.status==='active');
+    if(!hasActive){ s.status='active'; o.stepIdx=idx; o.elapsed=0; if(running) pauseTimer(false); }
+    showSaveBadge('↩ チェックを外しました');
+  } else {
+    if(s.status==='active'){
+      s.time=(s.time||0)+(o.elapsed||0);
+      o.elapsed=0;
+      if(running) pauseTimer(false);
+      let next=-1;
+      for(let i=idx+1;i<o.steps.length;i++){ if(o.steps[i].status!=='done'){ next=i; break; } }
+      if(next===-1){ for(let i=0;i<idx;i++){ if(o.steps[i].status!=='done'){ next=i; break; } } }
+      if(next>=0){ o.steps[next].status='active'; o.stepIdx=next; }
+      else{ o.stepIdx=o.steps.length; }
+    }
+    s.status='done';
+    showSaveBadge('✅ 工程を完了しました');
+  }
+  saveAll(); renderSteps(); renderSummary(); updateDisplay();
+}
+
+function startTimer(){
+  const o=cur();
+  if(!o){ showSaveBadge('⚠ オーダーを選択してください'); return; }
+  if(running) return;
+  if(pomoEnabled && pomoBreakFinished){
+    o.elapsed=0; pomoBreakFinished=false;
+    pomoPhase='work'; pomoRemain=POMO_WORK; updatePomoDisplay();
+  }
+  // 前回と日付が違う場合は「今回の作業」をリセット
+  const today=localDate();
+  if(o.lastWorkedDate && o.lastWorkedDate!==today){
+    o.elapsed=0;
+    showSaveBadge('🌅 新しい日になったので今回の作業をリセットしました');
+  }
+  o.lastWorkedDate=today;
+  running=true; o.running=true; saveAll();
+  timerBaseElapsed=o.elapsed||0;
+  timerStartTs=Date.now();
+  timerInterval=setInterval(()=>{
+    const oo=cur(); if(!oo) return;
+    oo.elapsed=timerBaseElapsed+Math.floor((Date.now()-timerStartTs)/1000);
+    updateDisplay();
+  },500);
+  if(pomoEnabled && !pomoInterval) startPomoTimer();
+  document.getElementById('btnStart').textContent='▶ 作業中…';
+  showSaveBadge('');
+}
+
+function pauseTimer(isPomoAuto=false){
+  if(!running) return;
+  running=false; clearInterval(timerInterval); timerInterval=null;
+  if(!isPomoAuto) stopPomodoro();
+  const o=cur();
+  if(o){
+    if((o.elapsed||0)>0){
+      recordSession(o.name,o.elapsed,o.type);
+      // 現在の工程のs.timeに積み上げ
+      const st=o.steps[o.stepIdx];
+      if(st && st.status==='active') st.time=(st.time||0)+o.elapsed;
+    }
+    o.elapsed=0; // 毎回リセット（今日の合計はdailyLogsで管理）
+    o.running=false; saveAll();
+  }
+  timerStartTs=null;
+  document.getElementById('btnStart').textContent=isPomoAuto?'▶ 再開（休憩中）':'▶ 再開';
+  renderSummary();
+}
+
+function updateDisplay(){
+  const o=cur();
+  document.getElementById('timerDisplay').textContent=fmt(o?(o.elapsed||0):0);
+  const today=localDate();
+  const elapsed=running?(o?o.elapsed||0:0):0;
+  const otype=o?o.type:'felt';
+  const feltBase=logs.filter(l=>l.date===today&&(l.type||'felt')==='felt').reduce((s,l)=>s+l.sec,0);
+  const illustBase=logs.filter(l=>l.date===today&&l.type==='illust').reduce((s,l)=>s+l.sec,0);
+  const feltTotal=feltBase+(otype==='felt'?elapsed:0);
+  const illustTotal=illustBase+(otype==='illust'?elapsed:0);
+  document.getElementById('totalFelt').textContent=fmt(feltTotal);
+  document.getElementById('totalIllust').textContent=fmt(illustTotal);
+  const s=o&&o.steps[o.stepIdx];
+  document.getElementById('currentStepName').textContent=
+    s?`現在：${s.name}（目安 ${s.estH}h）`:o&&o.done?'🎉 完成！':'— オーダーを選択してください —';
+  renderDailyChart();
+}
+
+function fmt(sec){
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function renderSteps(){
+  const ul=document.getElementById('stepList');
+  const hint=document.getElementById('stepHint');
+  const o=cur();
+  if(!o){ ul.innerHTML='<li style="font-size:0.8rem;color:#c0a0b0;">オーダーを選択してください</li>'; hint.textContent=''; return; }
+  ul.innerHTML='';
+  hint.textContent='💡 行をタップ→今の工程に変更　完了✓ボタン→完了切り替え';
+  o.steps.forEach((s,i)=>{
+    const li=document.createElement('li');
+    li.className='step-item'+(s.status==='active'?' s-active':'')+(s.status==='done'?' s-done':'');
+    const chk=s.status==='done'?'✅':s.status==='active'?'▶':'⬜';
+    const stepTotal=(s.time||0)+(s.status==='active'?(o.elapsed||0):0);
+    const actTime=stepTotal>0?`<span class="step-time-act">${fmtH(stepTotal)}</span>`:'';
+    const doneBtn=s.status==='done'
+      ?`<button class="step-done-btn is-done" onclick="toggleStepDone(${i},event)">✅ 完了</button>`
+      :`<button class="step-done-btn" onclick="toggleStepDone(${i},event)">完了✓</button>`;
+    li.innerHTML=`<div class="step-row-main" onclick="setActiveStep(${i})">
+        <span class="step-chk-area">${chk}</span>
+        <span class="step-info"><span class="step-label">${s.name}</span>
+        <span class="step-time-est">（目安${s.estH}h）${actTime}</span></span>
+      </div>${doneBtn}`;
+    ul.appendChild(li);
+  });
+}
+
+function renderSummary(){
+  const ul=document.getElementById('summaryList');
+  const o=cur();
+  if(!o){ ul.innerHTML='<li style="font-size:0.8rem;color:#c0a0b0;">オーダーを選択してください</li>'; return; }
+  ul.innerHTML='';
+  o.steps.forEach(s=>{
+    const li=document.createElement('li');
+    const actSec=(s.time||0)+(s.status==='active'?(o.elapsed||0):0);
+    const estSec=s.estH*3600;
+    const over=actSec>estSec&&actSec>0;
+    li.className='summary-item'+(over?' s-over':'');
+    const pct=estSec>0?Math.min(Math.round(actSec/estSec*100),100):0;
+    li.innerHTML=`<span style="font-size:0.75rem;flex:0 0 auto;width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name}</span>
+      <div class="summary-bar-wrap"><div class="summary-bar${over?' over':''}" style="width:${pct}%"></div></div>
+      <span class="summary-times">${fmtH(actSec)}／${s.estH}h</span>`;
+    ul.appendChild(li);
+  });
+}
+
+function fmtH(sec){
+  if(!sec) return '0m';
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60);
+  return h===0?`${m}m`:m===0?`${h}h`:`${h}h${m}m`;
+}
+
+function recordSession(name,sec,type){
+  if(sec<=0) return;
+  const today=localDate();
+  logs.push({date:today,name,sec,type:type||'felt',ts:Date.now()});
+  dailyLogs[today]=(dailyLogs[today]||0)+sec;
+  saveAll(); renderDailyChart();
+}
+
+function renderDailyChart(){
+  const el=document.getElementById('dailyChart');
+  const today=localDate();
+
+  // 今日の種類別合計を表示
+  const todayFelt=logs.filter(l=>l.date===today&&(l.type||'felt')==='felt').reduce((s,l)=>s+l.sec,0);
+  const todayIllust=logs.filter(l=>l.date===today&&l.type==='illust').reduce((s,l)=>s+l.sec,0);
+  const summaryEl=document.getElementById('todaySummary');
+  if(summaryEl){
+    summaryEl.innerHTML=(todayFelt===0&&todayIllust===0)?'':`
+      ${todayFelt>0?`<div style="background:#fff0f4;border-radius:8px;padding:6px 12px;font-size:0.9rem;">
+        <span style="color:#c06080;">🐱 羊毛フェルト</span>
+        <strong style="color:#e06080;margin-left:6px;">${fmtH(todayFelt)}</strong>
+      </div>`:''}
+      ${todayIllust>0?`<div style="background:#f0f6ff;border-radius:8px;padding:6px 12px;font-size:0.9rem;">
+        <span style="color:#4080b0;">🎨 イラスト</span>
+        <strong style="color:#2070a0;margin-left:6px;">${fmtH(todayIllust)}</strong>
+      </div>`:''}
+      <div style="background:#f8f0f4;border-radius:8px;padding:6px 12px;font-size:0.9rem;">
+        <span style="color:#a08090;">合計</span>
+        <strong style="color:#c06080;margin-left:6px;">${fmtH(todayFelt+todayIllust)}</strong>
+      </div>`;
+  }
+
+  // 過去7日分の日付リスト
+  const dates=[...new Set(logs.map(l=>l.date))].sort().slice(-7);
+  if(!dates.length){ el.innerHTML='<div class="daily-empty">まだ記録がありません</div>'; return; }
+
+  // 日付×タイプ別の合計を計算
+  const byDate={};
+  dates.forEach(d=>{ byDate[d]={felt:0,illust:0}; });
+  logs.forEach(l=>{
+    if(byDate[l.date]){
+      const t=l.type||'felt';
+      byDate[l.date][t]=(byDate[l.date][t]||0)+l.sec;
+    }
+  });
+
+  const maxSec=Math.max(...dates.map(d=>byDate[d].felt+byDate[d].illust),1);
+  el.innerHTML='';
+  dates.forEach(d=>{
+    const felt=byDate[d].felt, illust=byDate[d].illust;
+    const hF=Math.round((felt/maxSec)*72), hI=Math.round((illust/maxSec)*72);
+    const wrap=document.createElement('div');
+    wrap.className='daily-bar-wrap';
+    wrap.style.cssText='display:flex;flex-direction:column;align-items:center;flex:1;';
+    wrap.innerHTML=`
+      <div style="display:flex;align-items:flex-end;gap:2px;height:72px;">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          ${felt>0?`<div class="daily-val">${fmtH(felt)}</div>`:'<div style="height:14px"></div>'}
+          <div class="daily-bar" style="width:14px;height:${hF}px;"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          ${illust>0?`<div class="daily-val illust">${fmtH(illust)}</div>`:'<div style="height:14px"></div>'}
+          <div class="daily-bar illust" style="width:14px;height:${hI}px;"></div>
+        </div>
+      </div>
+      <div class="daily-label">${d.slice(5).replace('-','/')}</div>`;
+    el.appendChild(wrap);
+  });
+
+  // 凡例（固定要素を更新するだけ）
+  const legendEl=document.getElementById('dailyLegend');
+  if(legendEl) legendEl.innerHTML=`<span><span class="legend-dot" style="background:#f0b0c0;"></span>🐱 羊毛フェルト</span>
+    <span><span class="legend-dot" style="background:#90c8e8;"></span>🎨 イラスト</span>`;
+}
+
+function confirmClearDaily(){
+  showConfirm('今日の作業ログを全てリセットしますか？\nこの操作は元に戻せません。',()=>{
+    const today=localDate();
+    delete dailyLogs[today];
+    logs=logs.filter(l=>l.date!==today);
+    saveAll(); renderDailyChart();
+    showSaveBadge('🗑 今日のログをリセットしました');
+  });
+}
+
+let confirmCallback=null;
+function showConfirm(msg,callback){
+  document.getElementById('confirmMsg').textContent=msg;
+  confirmCallback=callback;
+  document.getElementById('confirmOverlay').classList.add('show');
+  document.getElementById('confirmYes').onclick=()=>{ closeConfirm(); if(confirmCallback) confirmCallback(); };
+}
+function closeConfirm(){ document.getElementById('confirmOverlay').classList.remove('show'); confirmCallback=null; }
+
+function toggleManualAdd(){
+  const row=document.getElementById('manualAddRow');
+  row.style.display=row.style.display==='none'?'block':'none';
+  if(row.style.display==='block'){
+    document.getElementById('manualH').value=0;
+    document.getElementById('manualM').value=0;
+  }
+}
+function applyManualTime(dir=1){
+  const o=cur();
+  if(!o){ showSaveBadge('⚠ オーダーを選択してください'); return; }
+  const h=parseInt(document.getElementById('manualH').value)||0;
+  const m=parseInt(document.getElementById('manualM').value)||0;
+  const sec=h*3600+m*60;
+  if(sec<=0){ showSaveBadge('⚠ 時間を入力してください'); return; }
+  if(dir===1){
+    // 追加
+    o.elapsed=(o.elapsed||0)+sec;
+    if(running){ timerBaseElapsed=o.elapsed; timerStartTs=Date.now(); }
+    recordSession(o.name,sec,o.type);
+    showSaveBadge(`✅ ${h>0?h+'時間':''}${m>0?m+'分':''}を追加しました`);
+  } else {
+    // 減らす
+    o.elapsed=Math.max(0,(o.elapsed||0)-sec);
+    if(running){ timerBaseElapsed=o.elapsed; timerStartTs=Date.now(); }
+    // 今日のログからも引く
+    const today=localDate();
+    dailyLogs[today]=Math.max(0,(dailyLogs[today]||0)-sec);
+    // 工程の時間からも引く
+    const st=o.steps[o.stepIdx];
+    if(st && st.status==='active') st.time=Math.max(0,(st.time||0)-sec);
+    showSaveBadge(`✅ ${h>0?h+'時間':''}${m>0?m+'分':''}を減らしました`);
+  }
+  saveAll(); updateDisplay(); renderSummary(); renderDailyChart();
+  toggleManualAdd();
+}
+
+function togglePomo(){
+  pomoEnabled=document.getElementById('pomoCheck').checked;
+  if(!pomoEnabled){ stopPomodoro(); document.getElementById('pomoDisplay').textContent=''; }
+  else{ pomoPhase='work'; pomoRemain=POMO_WORK; updatePomoDisplay(); }
+}
+function startPomoTimer(){ if(pomoInterval) clearInterval(pomoInterval); pomoInterval=setInterval(tickPomo,1000); }
+function stopPomodoro(){ if(pomoInterval){ clearInterval(pomoInterval); pomoInterval=null; } }
+function tickPomo(){
+  pomoRemain--;
+  if(pomoRemain>0){ updatePomoDisplay(); return; }
+  clearInterval(pomoInterval); pomoInterval=null; playBeep();
+  if(pomoPhase==='work'){
+    pauseTimer(true);
+    pomoPhase='break'; pomoRemain=POMO_BREAK; updatePomoDisplay();
+    pomoInterval=setInterval(tickPomo,1000);
+  } else {
+    pomoPhase='work'; pomoRemain=POMO_WORK; pomoBreakFinished=true; updatePomoDisplay();
+    document.getElementById('btnStart').textContent='▶ 再開してください！';
+    showSaveBadge('🍅 休憩終了！再開ボタンを押してください');
+  }
+}
+function updatePomoDisplay(){
+  if(!pomoEnabled){ document.getElementById('pomoDisplay').textContent=''; return; }
+  const m=Math.floor(pomoRemain/60),s=pomoRemain%60;
+  document.getElementById('pomoDisplay').textContent=`${pomoPhase==='work'?'🍅':'☕'} ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function playBeep(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [0,0.3,0.6].forEach(t=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value=880; gain.gain.value=0.3;
+      osc.start(ctx.currentTime+t); osc.stop(ctx.currentTime+t+0.2);
+    });
+  }catch(e){}
+}
+
+let badgeTimer=null;
+function showSaveBadge(msg){
+  const el=document.getElementById('saveBadge'); el.textContent=msg;
+  if(badgeTimer) clearTimeout(badgeTimer);
+  if(msg) badgeTimer=setTimeout(()=>el.textContent='',3000);
+}
+
+function exportData(){
+  const data={version:2,exportedAt:new Date().toISOString(),orders,logs,dailyLogs};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`woolfelter_${localDate().replace(/-/g,'')}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showSaveBadge('📤 エクスポートしました');
+}
+function importData(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.orders) orders=data.orders;
+      if(data.logs) logs=data.logs;
+      if(data.dailyLogs) dailyLogs=data.dailyLogs;
+      saveAll(); renderAll(); showSaveBadge('📥 インポートしました！');
+    }catch(err){ showSaveBadge('⚠ ファイルの読み込みに失敗しました'); }
+  };
+  reader.readAsText(file); e.target.value='';
+}
+
+function renderAll(){ renderOrders(); renderSteps(); renderSummary(); renderDailyChart(); updateDisplay(); renderCalendar(); }
+
+// ===== カレンダー =====
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
+
+function calMove(dir){
+  calMonth+=dir;
+  if(calMonth>11){ calMonth=0; calYear++; }
+  if(calMonth<0){ calMonth=11; calYear--; }
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const grid=document.getElementById('calGrid');
+  const titleEl=document.getElementById('calTitle');
+  if(!grid||!titleEl) return;
+  titleEl.textContent=`${calYear}年${calMonth+1}月`;
+
+  const today=localDate();
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const daysInPrev=new Date(calYear,calMonth,0).getDate();
+
+  // 締め切り日→オーダーのマップを作成
+  const dlMap={};
+  orders.forEach(o=>{
+    if(!o.deadline) return;
+    if(!dlMap[o.deadline]) dlMap[o.deadline]=[];
+    dlMap[o.deadline].push(o);
+  });
+
+  // 曜日ヘッダー
+  const dows=['日','月','火','水','木','金','土'];
+  const dowClasses=['sun','','','','','','sat'];
+  grid.innerHTML='';
+  dows.forEach((d,i)=>{
+    const el=document.createElement('div');
+    el.className='cal-dow '+dowClasses[i];
+    el.textContent=d;
+    grid.appendChild(el);
+  });
+
+  // 前月の日
+  for(let i=0;i<firstDay;i++){
+    const el=document.createElement('div');
+    el.className='cal-day other-month';
+    el.innerHTML=`<div class="cal-num">${daysInPrev-firstDay+1+i}</div>`;
+    grid.appendChild(el);
+  }
+
+  // 当月の日
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow=(firstDay+d-1)%7;
+    const el=document.createElement('div');
+    let cls='cal-day';
+    if(dateStr===today) cls+=' today';
+    if(dow===0) cls+=' sun';
+    if(dow===6) cls+=' sat';
+    el.className=cls;
+    el.innerHTML=`<div class="cal-num">${d}</div>`;
+
+    // その日に締め切りのオーダーを表示
+    if(dlMap[dateStr]){
+      dlMap[dateStr].forEach(o=>{
+        const chip=document.createElement('span');
+        chip.className='cal-chip '+(o.done?'done':o.type);
+        chip.textContent=(o.type==='felt'?'🐱':'🎨')+' '+o.name;
+        chip.title=o.name;
+        chip.onclick=(e)=>{ e.stopPropagation(); selectOrder(o.id); showSaveBadge(`📋 ${o.name} を選択しました`); };
+        el.appendChild(chip);
+      });
+    }
+    grid.appendChild(el);
+  }
+
+  // 次月の日（6行になるよう埋める）
+  const total=firstDay+daysInMonth;
+  const remaining=total%7===0?0:7-(total%7);
+  for(let i=1;i<=remaining;i++){
+    const el=document.createElement('div');
+    el.className='cal-day other-month';
+    el.innerHTML=`<div class="cal-num">${i}</div>`;
+    grid.appendChild(el);
+  }
+}
+loadAll(); renderAll();
+setInterval(()=>{ if(running) updateDisplay(); },1000);
+
+// ===== 0時の日付変更を検知 =====
+let _lastDate = localDate();
+setInterval(()=>{
+  const nowDate = localDate();
+  if(nowDate === _lastDate) return;
+  // 日付が変わった！
+  _lastDate = nowDate;
+  // タイマーが動いていたら現セッションを保存してリセット
+  if(running){
+    const o=cur();
+    if(o && (o.elapsed||0)>0){
+      recordSession(o.name, o.elapsed, o.type);
+      const st=o.steps[o.stepIdx];
+      if(st && st.status==='active') st.time=(st.time||0)+o.elapsed;
+      o.elapsed=0;
+      timerBaseElapsed=0;
+      timerStartTs=Date.now();
+      saveAll();
+    }
+  }
+  // カレンダーが今月表示なら今日のハイライトを更新
+  const today=new Date();
+  if(calYear===today.getFullYear() && calMonth===today.getMonth()-1){
+    calYear=today.getFullYear(); calMonth=today.getMonth();
+  }
+  renderCalendar();
+  renderDailyChart();
+  updateDisplay();
+  showSaveBadge('🌅 日付が変わりました。作業量をリセットしました');
+}, 60000); // 1分ごとにチェック
+</script>
+</body>
+</html>

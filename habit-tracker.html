@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>すぱいらるの習慣トラッカー</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="習慣トラッカー">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Hiragino Sans', sans-serif;
+      background: #FDF6EE;
+      color: #4A3728;
+      padding: 20px 16px 60px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .container { max-width: 480px; margin: 0 auto; }
+
+    /* ヘッダー */
+    .header { text-align: center; margin-bottom: 18px; }
+    .header .icon { font-size: 32px; display: block; margin-bottom: 4px; }
+    .header h1 { font-size: 19px; font-weight: bold; }
+    .header .date { font-size: 12px; color: #9E8878; margin-top: 3px; }
+    .divider { height: 1px; background: #E8D8CC; margin: 4px 0 16px; }
+
+    /* 進捗カード */
+    .summary-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(74,55,40,0.08);
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      gap: 14px;
+    }
+    .prog-wrap { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+    .prog-wrap svg { -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+    .prog-pct {
+      position: absolute; top: 50%; left: 50%;
+      -webkit-transform: translate(-50%,-50%);
+      transform: translate(-50%,-50%);
+      font-size: 13px; font-weight: bold; color: #4A3728;
+    }
+    .summary-text h2 { font-size: 13px; font-weight: bold; }
+    .summary-text p { font-size: 11px; color: #9E8878; margin-top: 3px; }
+
+    /* フェルト進捗 */
+    .felt-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(74,55,40,0.08);
+    }
+    .felt-head {
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      gap: 6px; margin-bottom: 8px;
+    }
+    .felt-head h2 { font-size: 13px; font-weight: bold; }
+    .felt-head .t { margin-left: auto; font-size: 11px; color: #9E8878; }
+    .bar-bg { background: #F2E8DF; border-radius: 99px; height: 8px; overflow: hidden; }
+    .bar-fill {
+      height: 100%; border-radius: 99px;
+      background: #A8C5A0;
+      -webkit-transition: width 0.4s; transition: width 0.4s;
+    }
+    .felt-rows { display: -webkit-box; display: -webkit-flex; display: flex; gap: 8px; margin-top: 10px; }
+    .felt-blk { flex: 1; background: #F7F0E8; border-radius: 10px; padding: 8px 10px; font-size: 11px; color: #9E8878; }
+    .felt-blk b { display: block; color: #4A3728; margin-bottom: 2px; font-size: 12px; }
+    .felt-blk.done { background: #EAF4E8; }
+    .felt-blk.done b { color: #6A9E5E; }
+
+    /* セクション */
+    .sec-head {
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      gap: 6px; margin: 16px 0 8px;
+    }
+    .sec-head span { font-size: 11px; font-weight: bold; color: #B09080; letter-spacing: 0.06em; }
+    .sec-head hr { flex: 1; border: none; border-top: 1px solid #E8D8CC; }
+
+    /* 行 */
+    .h-row {
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      gap: 8px; margin-bottom: 8px;
+    }
+
+    /* 習慣カード */
+    .h-item {
+      background: #fff;
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(74,55,40,0.07);
+      cursor: pointer;
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 54px;
+      flex: 1;
+      -webkit-box-flex: 1;
+    }
+    .h-item.done { background: #F4FBF2; }
+    .h-icon { font-size: 18px; flex-shrink: 0; }
+    .h-info { flex: 1; min-width: 0; -webkit-box-flex: 1; }
+    .h-name { font-size: 12px; font-weight: bold; color: #4A3728; line-height: 1.3; }
+    .h-item.done .h-name { color: #A8C5A0; text-decoration: line-through; }
+    .h-time { font-size: 10px; color: #B09880; margin-top: 1px; }
+    .h-chk {
+      width: 24px; height: 24px;
+      border-radius: 50%; border: 2px solid #DDD0C4;
+      flex-shrink: 0;
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+      background: #fff; font-size: 13px; color: #fff;
+    }
+    .h-item.done .h-chk { background: #A8C5A0; border-color: #A8C5A0; }
+
+    /* 完了 */
+    .fin { text-align: center; padding: 20px; display: none; }
+    .fin .e { font-size: 34px; display: block; margin-bottom: 6px; }
+    .fin p { font-size: 14px; font-weight: bold; color: #7BAD90; }
+    .fin small { font-size: 11px; color: #9E8878; }
+
+    /* リセット */
+    .reset-btn {
+      display: block; margin: 18px auto 0;
+      background: transparent; border: 1.5px solid #DDD0C4;
+      color: #B09880; border-radius: 99px;
+      padding: 10px 28px; font-size: 12px;
+      -webkit-tap-highlight-color: transparent; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <span class="icon">🐑</span>
+    <h1>すぱいらるの習慣トラッカー</h1>
+    <div class="date" id="today-date"></div>
+  </div>
+  <div class="divider"></div>
+
+  <!-- 進捗 -->
+  <div class="summary-card">
+    <div class="prog-wrap">
+      <svg width="60" height="60" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="24" fill="none" stroke="#F2E8DF" stroke-width="6"/>
+        <circle id="prog-ring" cx="30" cy="30" r="24" fill="none" stroke="#A8C5A0" stroke-width="6"
+          stroke-dasharray="150.8" stroke-dashoffset="150.8" stroke-linecap="round"/>
+      </svg>
+      <div class="prog-pct" id="prog-pct">0%</div>
+    </div>
+    <div class="summary-text">
+      <h2 id="s-title">今日もよろしくね！</h2>
+      <p id="s-sub">チェックしながら進めていこう</p>
+    </div>
+  </div>
+
+  <!-- フェルト進捗 -->
+  <div class="felt-card">
+    <div class="felt-head">
+      <span>🧶</span><h2>羊毛フェルト制作</h2>
+      <span class="t" id="felt-t">0 / 5時間</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="felt-bar" style="width:0%"></div></div>
+    <div class="felt-rows">
+      <div class="felt-blk" id="blk-am"><b>午前</b><div>8:30〜11:15</div><div>2時間45分</div></div>
+      <div class="felt-blk" id="blk-pm"><b>午後</b><div>14:00〜16:15</div><div>2時間15分</div></div>
+    </div>
+  </div>
+
+  <!-- 朝のルーティン -->
+  <div class="sec-head"><span>🌅 朝のルーティン</span><hr></div>
+  <div class="h-row">
+    <div class="h-item" id="i-walk" onclick="tap('walk')">
+      <span class="h-icon">🚶</span>
+      <div class="h-info"><div class="h-name">散歩</div><div class="h-time">6:00〜6:30</div></div>
+      <div class="h-chk" id="c-walk">✓</div>
+    </div>
+  </div>
+  <div class="h-row">
+    <div class="h-item" id="i-furikaeri" onclick="tap('furikaeri')">
+      <span class="h-icon">📝</span>
+      <div class="h-info"><div class="h-name">振り返りを書く</div><div class="h-time">6:30〜7:30</div></div>
+      <div class="h-chk" id="c-furikaeri">✓</div>
+    </div>
+    <div class="h-item" id="i-tasklist" onclick="tap('tasklist')">
+      <span class="h-icon">✅</span>
+      <div class="h-info"><div class="h-name">今日のタスクを書き出す</div><div class="h-time">6:30〜7:30</div></div>
+      <div class="h-chk" id="c-tasklist">✓</div>
+    </div>
+  </div>
+
+  <!-- 午前の制作 -->
+  <div class="sec-head"><span>🖌 午前の制作</span><hr></div>
+  <div class="h-row">
+    <div class="h-item" id="i-illust" onclick="tap('illust')">
+      <span class="h-icon">🎨</span>
+      <div class="h-info"><div class="h-name">イラスト制作</div><div class="h-time">7:30〜8:30</div></div>
+      <div class="h-chk" id="c-illust">✓</div>
+    </div>
+  </div>
+  <div class="h-row">
+    <div class="h-item" id="i-felt-am" onclick="tap('felt-am')">
+      <span class="h-icon">🧶</span>
+      <div class="h-info"><div class="h-name">羊毛フェルト・午前</div><div class="h-time">8:30〜11:15</div></div>
+      <div class="h-chk" id="c-felt-am">✓</div>
+    </div>
+  </div>
+  <div class="h-row">
+    <div class="h-item" id="i-reading" onclick="tap('reading')">
+      <span class="h-icon">📚</span>
+      <div class="h-info"><div class="h-name">読書・休憩</div><div class="h-time">11:15〜11:45</div></div>
+      <div class="h-chk" id="c-reading">✓</div>
+    </div>
+    <div class="h-item" id="i-tiktok" onclick="tap('tiktok')">
+      <span class="h-icon">📱</span>
+      <div class="h-info"><div class="h-name">TikTok Live</div><div class="h-time">11:45〜13:00</div></div>
+      <div class="h-chk" id="c-tiktok">✓</div>
+    </div>
+  </div>
+
+  <!-- 午後の制作 -->
+  <div class="sec-head"><span>🌤 午後の制作</span><hr></div>
+  <div class="h-row">
+    <div class="h-item" id="i-felt-pm" onclick="tap('felt-pm')">
+      <span class="h-icon">🧶</span>
+      <div class="h-info"><div class="h-name">羊毛フェルト・午後</div><div class="h-time">14:00〜16:15</div></div>
+      <div class="h-chk" id="c-felt-pm">✓</div>
+    </div>
+  </div>
+  <div class="h-row">
+    <div class="h-item" id="i-pinterest" onclick="tap('pinterest')">
+      <span class="h-icon">🌸</span>
+      <div class="h-info"><div class="h-name">Pinterestインプット</div><div class="h-time">16:15〜17:00</div></div>
+      <div class="h-chk" id="c-pinterest">✓</div>
+    </div>
+  </div>
+
+  <!-- 夜 -->
+  <div class="sec-head"><span>🌙 夜</span><hr></div>
+  <div class="h-row">
+    <div class="h-item" id="i-sns" onclick="tap('sns')">
+      <span class="h-icon">📲</span>
+      <div class="h-info"><div class="h-name">SNS更新</div><div class="h-time">21:00〜22:00</div></div>
+      <div class="h-chk" id="c-sns">✓</div>
+    </div>
+    <div class="h-item" id="i-youtube" onclick="tap('youtube')">
+      <span class="h-icon">🎬</span>
+      <div class="h-info"><div class="h-name">YouTube制作</div><div class="h-time">21:00〜22:00</div></div>
+      <div class="h-chk" id="c-youtube">✓</div>
+    </div>
+  </div>
+
+  <div class="fin" id="fin">
+    <span class="e">✨</span>
+    <p>今日も全部やりきった！</p>
+    <small>お疲れさまでした🐑</small>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">リセット</button>
+
+</div>
+<script>
+var IDS = ['walk','furikaeri','tasklist','illust','felt-am','reading','tiktok','felt-pm','pinterest','sns','youtube'];
+
+function todayKey() {
+  var d = new Date();
+  return 'sp_' + d.getFullYear() + '_' + (d.getMonth()+1) + '_' + d.getDate();
+}
+
+var st = {};
+try {
+  var raw = localStorage.getItem(todayKey());
+  if (raw) st = JSON.parse(raw);
+} catch(e) {}
+
+function save() {
+  try { localStorage.setItem(todayKey(), JSON.stringify(st)); } catch(e) {}
+}
+
+function tap(id) {
+  st[id] = !st[id];
+  save();
+  update();
+}
+
+function resetAll() {
+  if (confirm('今日の記録をリセットしますか？')) {
+    st = {};
+    save();
+    update();
+  }
+}
+
+function update() {
+  // 各アイテムの見た目
+  for (var i = 0; i < IDS.length; i++) {
+    var id = IDS[i];
+    var item = document.getElementById('i-' + id);
+    var chk  = document.getElementById('c-' + id);
+    if (!item) continue;
+    if (st[id]) {
+      item.className = 'h-item done';
+      chk.style.background = '#A8C5A0';
+      chk.style.borderColor = '#A8C5A0';
+    } else {
+      item.className = 'h-item';
+      chk.style.background = '#fff';
+      chk.style.borderColor = '#DDD0C4';
+    }
+  }
+
+  // 全体進捗
+  var done = 0;
+  for (var j = 0; j < IDS.length; j++) { if (st[IDS[j]]) done++; }
+  var total = IDS.length;
+  var pct = Math.round(done / total * 100);
+  var circ = 150.8;
+  document.getElementById('prog-ring').style.strokeDashoffset = circ - (pct / 100 * circ);
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  var titleEl = document.getElementById('s-title');
+  var subEl   = document.getElementById('s-sub');
+  if (pct === 0) {
+    titleEl.textContent = '今日もよろしくね！';
+    subEl.textContent = 'チェックしながら進めていこう';
+  } else if (pct < 50) {
+    titleEl.textContent = '良いスタートです！';
+    subEl.textContent = done + '/' + total + ' 個完了・続けよう！';
+  } else if (pct < 100) {
+    titleEl.textContent = 'もう少しで全部！';
+    subEl.textContent = done + '/' + total + ' 個完了・あと少し！';
+  } else {
+    titleEl.textContent = '全部完了！';
+    subEl.textContent = '今日もすごい！お疲れさまでした';
+  }
+
+  // フェルト進捗
+  var am = !!st['felt-am'], pm = !!st['felt-pm'];
+  var mins = (am ? 165 : 0) + (pm ? 135 : 0);
+  var feltPct = Math.round(mins / 300 * 100);
+  document.getElementById('felt-bar').style.width = feltPct + '%';
+  var h = Math.floor(mins / 60), m = mins % 60;
+  var ts = '';
+  if (h > 0) ts += h + '時間';
+  if (m > 0) ts += m + '分';
+  document.getElementById('felt-t').textContent = mins > 0 ? ts + ' / 5時間' : '0 / 5時間';
+  document.getElementById('blk-am').className = 'felt-blk' + (am ? ' done' : '');
+  document.getElementById('blk-pm').className = 'felt-blk' + (pm ? ' done' : '');
+
+  document.getElementById('fin').style.display = pct === 100 ? 'block' : 'none';
+}
+
+// 今日の日付
+(function() {
+  var d = new Date();
+  var wd = ['日','月','火','水','木','金','土'];
+  document.getElementById('today-date').textContent =
+    d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日（' + wd[d.getDay()] + '）';
+})();
+
+update();
+</script>
+</body>
+</html>

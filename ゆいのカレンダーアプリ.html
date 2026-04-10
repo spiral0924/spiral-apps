@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>すぱいらるのカレンダー</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', 'Meiryo', sans-serif; background: #FAF3F5; min-height: 100vh; }
+
+/* ── ヘッダー ── */
+.app-header {
+  background: linear-gradient(135deg, #C4788A, #DDA0B0, #F0CEDA);
+  color: white; padding: 10px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 3px 10px rgba(180,108,130,0.22);
+}
+.app-header h1 { font-size: 18px; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.month-nav { display: flex; align-items: center; gap: 8px; }
+.month-nav button { background: rgba(255,255,255,0.35); border: none; color: white; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 18px; transition: background 0.2s; }
+.month-nav button:hover { background: rgba(255,255,255,0.55); }
+.month-label { font-size: 17px; font-weight: bold; min-width: 110px; text-align: center; }
+.view-toggle { display: flex; gap: 4px; }
+.view-btn { padding: 6px 14px; border: 2px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.2); color: white; border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+.view-btn.active { background: white; color: #C4788A; border-color: white; }
+.view-btn:hover:not(.active) { background: rgba(255,255,255,0.35); }
+
+/* ── 進捗バー ── */
+.progress-bar-wrap { background: linear-gradient(135deg, #EEC5CF, #F7DCE4); padding: 6px 18px 8px; display: flex; align-items: center; gap: 10px; }
+.progress-label { font-size: 13px; color: #9A5468; font-weight: bold; white-space: nowrap; }
+.progress-track { flex: 1; height: 10px; background: rgba(255,255,255,0.55); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #C4788A, #DBA8B5); border-radius: 99px; transition: width 0.5s ease; min-width: 4px; }
+.progress-pct { font-size: 13px; color: #9A5468; font-weight: bold; white-space: nowrap; }
+
+/* ── レイアウト ── */
+.app-body { display: flex; gap: 10px; padding: 10px; height: calc(100vh - 90px); }
+
+/* ── サイドパネル ── */
+.side-panel { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.panel-box { background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(180,108,130,0.09); overflow: hidden; flex-shrink: 0; border: 1px solid #EDD8DE; }
+.panel-title { padding: 8px 12px; font-size: 14px; font-weight: bold; color: white; display: flex; align-items: center; gap: 5px; }
+.panel-title.pink { background: linear-gradient(90deg, #C4788A, #DBA8B5); }
+.panel-title.mint { background: linear-gradient(90deg, #3A9E96, #5DB8B0); }
+.input-area { padding: 8px; border-bottom: 1px solid #F2E2E8; display: flex; flex-direction: column; gap: 5px; }
+.task-input { width: 100%; padding: 7px 9px; border: 1.5px solid #E8C4CE; border-radius: 8px; font-size: 13px; font-family: inherit; outline: none; background: #FEF8FA; }
+.task-input:focus { border-color: #C4788A; background: white; }
+.add-btn { width: 100%; padding: 7px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; color: white; transition: opacity 0.2s; }
+.add-btn:hover { opacity: 0.85; }
+.add-btn.pink { background: linear-gradient(90deg, #C4788A, #DBA8B5); }
+.add-btn.mint { background: linear-gradient(90deg, #3A9E96, #5DB8B0); }
+.cat-picker { display: flex; flex-wrap: wrap; gap: 3px; }
+.cat-btn { padding: 2px 7px; border: 1.5px solid; border-radius: 99px; font-size: 10.5px; cursor: pointer; font-weight: bold; transition: all 0.15s; background: white; }
+.cat-btn.selected { color: white !important; }
+.todo-list { padding: 6px; }
+.todo-item { border-radius: 8px; padding: 6px 9px; margin-bottom: 4px; font-size: 14px; cursor: grab; user-select: none; display: flex; align-items: center; gap: 4px; transition: transform 0.1s, box-shadow 0.1s; border: 1.5px solid; }
+.todo-item:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.todo-item.dragging { opacity: 0.3; }
+.drag-icon { font-size: 13px; flex-shrink: 0; opacity: 0.35; }
+.item-text { flex: 1; font-weight: 500; }
+.item-del { color: #ddd; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.item-del:hover { color: #C4788A; }
+.daily-list { padding: 6px; }
+.daily-item { background: #E8F5F4; border: 1.5px solid #94C8C4; border-radius: 8px; padding: 6px 9px; margin-bottom: 4px; font-size: 14px; color: #2D7D78; display: flex; align-items: center; gap: 4px; }
+.daily-item .item-text { flex: 1; }
+.daily-item .item-del { color: #B8D8D6; cursor: pointer; font-size: 14px; }
+.daily-item .item-del:hover { color: #C4788A; }
+.daily-time-badge { font-size: 10px; background: rgba(58,158,150,0.14); color: #2D7D78; border-radius: 4px; padding: 1px 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: background 0.15s; border: 1px solid #94C8C4; }
+.daily-time-badge:hover { background: rgba(58,158,150,0.28); }
+.empty-msg { padding: 8px; font-size: 13px; color: #DBAFC0; text-align: center; }
+
+/* ── メインエリア ── */
+.main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* ── カレンダービュー ── */
+#calendarView { flex: 1; display: flex; gap: 0; min-height: 0; }
+.cal-section { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.day-headers { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; margin-bottom: 3px; flex-shrink: 0; }
+.day-header { text-align: center; padding: 5px 0; font-size: 12px; font-weight: bold; color: white; border-radius: 8px; line-height: 1.3; }
+.day-header.wd  { background: linear-gradient(135deg, #D8A0B2, #C4788A); }
+.day-header.sat { background: linear-gradient(135deg, #8EC8E8, #5AACCE); }
+.day-header.sun { background: linear-gradient(135deg, #F4B898, #D87858); }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; flex: 1; min-height: 0; }
+
+.cal-cell {
+  background: white; border: 1.5px solid #EDD8DE; border-radius: 8px;
+  padding: 4px; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 1px 3px rgba(180,108,130,0.05); transition: border-color 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+.cal-cell:hover { box-shadow: 0 2px 8px rgba(180,108,130,0.12); }
+.cal-cell.other-month { background: #FAF6F7; border-color: #F2E4E8; cursor: default; }
+.cal-cell.sat-cell    { background: #EEF6FB; border-color: #B8DAF0; }
+.cal-cell.sun-cell    { background: #FBF2EE; border-color: #F0CEC0; }
+.cal-cell.today       { border-color: #C4788A !important; border-width: 2px; box-shadow: 0 0 0 2px rgba(180,108,130,0.1); }
+.cal-cell.selected    { border-color: #C4788A !important; border-width: 2px; background: #FDF2F5 !important; box-shadow: 0 0 0 4px rgba(180,108,130,0.14); }
+.cal-cell.drag-over   { background: #EBF5EB !important; border-color: #88C08A !important; border-style: dashed; }
+
+.cell-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; flex-shrink: 0; }
+.date-number { font-size: 14px; font-weight: bold; color: #999; line-height: 1; }
+.cal-cell.other-month .date-number { color: #DDD; }
+.cal-cell.sat-cell    .date-number { color: #5AACCE; }
+.cal-cell.sun-cell    .date-number { color: #D87858; }
+.cal-cell.today       .date-number { color: #C4788A; }
+.cal-cell.selected    .date-number { color: #C4788A; font-weight: 900; }
+
+.day-rate { font-size: 10px; font-weight: bold; color: white; border-radius: 99px; padding: 1px 5px; white-space: nowrap; line-height: 1.4; }
+.day-rate.done-all { background: #7EB880; }
+.day-rate.half     { background: #E8B468; }
+.day-rate.low      { background: #E0AAAA; }
+.day-rate.zero     { background: #E0E0E0; color: #aaa; }
+
+.cal-task { border-radius: 5px; padding: 2px 5px; font-size: 13px; margin-bottom: 2px; display: flex; align-items: center; gap: 2px; word-break: break-all; color: white; }
+.cal-task.done-task { background: #F1F8E9 !important; color: #9E9E9E; border: 1px solid #C8E6C9; }
+.cal-task input[type=checkbox] { width: 11px; height: 11px; cursor: pointer; flex-shrink: 0; accent-color: #E8619D; }
+.t-label { flex: 1; line-height: 1.3; }
+.t-label.struck { text-decoration: line-through; opacity: 0.5; }
+.t-del { font-size: 11px; opacity: 0.35; cursor: pointer; flex-shrink: 0; }
+.t-del:hover { opacity: 1; color: #E53935; }
+.t-time { font-size: 9px; background: rgba(255,255,255,0.28); border-radius: 3px; padding: 0 3px; flex-shrink: 0; }
+.cal-task.done-task .t-time { background: #E8E8E8; color: #aaa; }
+
+.daily-divider { font-size: 11px; color: #5AACAA; border-top: 1px dashed #BCDED8; margin: 2px 0 1px; padding-top: 2px; flex-shrink: 0; }
+.cal-daily { border-radius: 5px; padding: 2px 5px; font-size: 12px; margin-bottom: 2px; display: flex; align-items: center; gap: 2px; background: #E4F5F3; color: #2D7D78; }
+.cal-daily.done-daily { background: #F3F3F3; color: #C0C0C0; }
+.cal-daily input[type=checkbox] { width: 11px; height: 11px; cursor: pointer; flex-shrink: 0; accent-color: #3A9E96; }
+.cell-memo { margin-top: auto; padding-top: 2px; border-top: 1px dashed #F0DDE3; font-size: 10px; color: #ccc; cursor: text; min-height: 13px; word-break: break-all; white-space: pre-wrap; }
+.cell-memo:empty::before { content: '✏'; color: #E8D4DC; }
+.cell-memo:focus { outline: none; color: #888; }
+.cell-memo.has-memo { color: #C47A8A; }
+
+/* ── リサイズハンドル ── */
+.resize-handle {
+  width: 12px; flex-shrink: 0; cursor: col-resize;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; transition: background 0.2s; margin: 0 1px;
+  position: relative;
+}
+.resize-handle:hover, .resize-handle.resizing { background: rgba(180,108,130,0.1); }
+.rh-inner {
+  width: 4px; height: 40px;
+  background-image: radial-gradient(circle, #E8C0CC 1.5px, transparent 1.5px);
+  background-size: 4px 8px; background-repeat: repeat-y;
+  transition: background-image 0.2s;
+}
+.resize-handle:hover .rh-inner, .resize-handle.resizing .rh-inner {
+  background-image: radial-gradient(circle, #C4788A 1.5px, transparent 1.5px);
+  background-size: 4px 8px;
+}
+.resize-tooltip {
+  position: absolute; bottom: calc(50% - 48px); left: 50%; transform: translateX(-50%);
+  background: rgba(180,108,130,0.82); color: white; font-size: 10px; padding: 3px 7px;
+  border-radius: 6px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.resize-handle:hover .resize-tooltip { opacity: 1; }
+
+/* ── 24時間 Day Timeline ── */
+.day-tl {
+  flex-shrink: 0; background: white; border-radius: 12px;
+  border: 1px solid #EDD8DE; display: flex; flex-direction: column;
+  box-shadow: 0 2px 10px rgba(180,108,130,0.09); overflow: hidden;
+}
+.dt-header {
+  background: linear-gradient(135deg, #F5E4EA, #FAF3F5);
+  padding: 8px 11px; border-bottom: 1px solid #EDD8DE; flex-shrink: 0;
+}
+.dt-date-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.dt-date { font-size: 14px; font-weight: bold; }
+.dt-placeholder { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; color: #F8BBD0; font-size: 13px; line-height: 2; padding: 20px; }
+.dt-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+.dt-unscheduled { padding: 5px 7px 4px; border-bottom: 1px dashed #EDD8DE; }
+.dt-unscheduled.drag-over { background: #EBF5EB; }
+.dt-section-lbl { font-size: 11px; font-weight: bold; color: #DBAFC0; margin-bottom: 4px; letter-spacing: 0.5px; }
+
+.dt-task { display: flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 7px; font-size: 13px; color: white; margin-bottom: 3px; cursor: grab; user-select: none; }
+.dt-task.done-task { background: #F1F8E9 !important; color: #9E9E9E; cursor: default; }
+.dt-task.dragging { opacity: 0.3; }
+.dt-task input[type=checkbox] { width: 11px; height: 11px; cursor: pointer; flex-shrink: 0; accent-color: #E8619D; }
+.dt-task-label { flex: 1; word-break: break-all; line-height: 1.35; }
+.dt-task-label.struck { text-decoration: line-through; opacity: 0.55; }
+.dt-time-badge { font-size: 10px; background: rgba(255,255,255,0.28); border-radius: 4px; padding: 1px 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: background 0.15s; }
+.dt-time-badge:hover { background: rgba(255,255,255,0.5); }
+.dt-task.done-task .dt-time-badge { background: #E8E8E8; color: #999; pointer-events: none; }
+.dt-task-del { font-size: 10px; opacity: 0.35; cursor: pointer; flex-shrink: 0; }
+.dt-task-del:hover { opacity: 1; }
+
+.dt-hours { flex: 1; }
+.dt-hour { display: flex; min-height: 44px; position: relative; }
+.dt-hour.current-hour { background: linear-gradient(90deg, rgba(180,108,130,0.07), transparent); }
+.dt-hour-lbl { width: 36px; text-align: right; font-size: 10px; color: #ccc; padding: 5px 6px 0 0; flex-shrink: 0; line-height: 1; }
+.dt-hour.current-hour .dt-hour-lbl { color: #C4788A; font-weight: bold; }
+.dt-now-line { position: absolute; left: 36px; right: 0; height: 2px; background: #C4788A; z-index: 2; }
+.dt-now-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #C4788A; }
+.dt-slot-zone { flex: 1; min-height: 26px; padding: 2px 5px; border-left: 1px solid #F0E0E5; transition: background 0.15s; }
+.dt-slot-zone.drag-over { background: #EBF5EB !important; border-left: 2px dashed #88C08A; }
+
+/* ── 統計ビュー ── */
+#statsView { flex: 1; overflow-y: auto; display: none; padding: 8px; }
+.stats-wrap { display: flex; flex-direction: column; gap: 12px; }
+.stat-cards { display: flex; gap: 8px; }
+.stat-card { flex: 1; background: white; border-radius: 12px; padding: 12px 8px; border: 1px solid #FADADD; box-shadow: 0 2px 8px rgba(232,97,157,0.08); text-align: center; }
+.stat-card-num { font-size: 26px; font-weight: bold; color: #E8619D; line-height: 1.1; }
+.stat-card-label { font-size: 11px; color: #aaa; margin-top: 3px; }
+.bar-chart-box { background: white; border-radius: 12px; padding: 14px; border: 1px solid #FADADD; box-shadow: 0 2px 8px rgba(232,97,157,0.08); }
+.bar-chart-title { font-size: 13px; font-weight: bold; color: #E8619D; margin-bottom: 10px; }
+.bar-chart-outer { display: flex; flex-direction: column; gap: 3px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 2px; height: 90px; border-bottom: 1.5px solid #FADADD; border-left: 1.5px solid #FADADD; padding-left: 2px; }
+.bar-labels-row { display: flex; gap: 2px; padding-left: 2px; }
+.bar-lbl { flex: 1; text-align: center; font-size: 8px; color: #ccc; min-width: 0; overflow: hidden; }
+.bar-lbl.today-lbl { color: #E8619D; font-weight: bold; }
+.chart-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.cat-chart-box { background: white; border-radius: 12px; padding: 14px; border: 1px solid #FADADD; box-shadow: 0 2px 8px rgba(232,97,157,0.08); }
+.cat-chart-title { font-size: 13px; font-weight: bold; color: #E8619D; margin-bottom: 10px; }
+.cat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cat-row-label { font-size: 13px; width: 75px; flex-shrink: 0; color: #555; }
+.cat-row-track { flex: 1; height: 16px; background: #f5f5f5; border-radius: 99px; overflow: hidden; }
+.cat-row-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; min-width: 6px; }
+.cat-row-count { font-size: 12px; color: #aaa; width: 44px; text-align: right; flex-shrink: 0; }
+
+/* ドラッグゴースト */
+#drag-ghost { position: fixed; pointer-events: none; background: linear-gradient(90deg,#E8619D,#F48FB1); color: white; padding: 5px 10px; border-radius: 8px; font-size: 13px; z-index: 9999; opacity: 0.9; display: none; box-shadow: 0 4px 14px rgba(232,97,157,0.4); }
+
+/* ── 達成セレブレーション ── */
+#celebrate-overlay {
+  position: fixed; inset: 0; pointer-events: none; z-index: 99999; overflow: hidden;
+}
+.confetti-piece {
+  position: absolute; top: -40px; font-size: 22px; animation: confettiFall linear forwards;
+  will-change: transform, opacity;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(0) rotate(0deg) scale(1);   opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg) scale(0.6); opacity: 0; }
+}
+#complete-banner {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0);
+  background: linear-gradient(135deg,#C4788A,#DBA8B5,#F2D8E0);
+  color: white; border-radius: 24px; padding: 28px 40px; text-align: center;
+  box-shadow: 0 12px 50px rgba(180,108,130,0.38); z-index: 100000;
+  pointer-events: none; transition: transform 0.4s cubic-bezier(.34,1.56,.64,1);
+}
+#complete-banner.show { transform: translate(-50%,-50%) scale(1); }
+#complete-banner .cb-emoji { font-size: 48px; line-height: 1.2; }
+#complete-banner .cb-title { font-size: 22px; font-weight: bold; margin: 8px 0 4px; letter-spacing: 1px; }
+#complete-banner .cb-sub { font-size: 14px; opacity: 0.88; }
+/* 進捗バー100%時 */
+.progress-fill.complete {
+  background: linear-gradient(90deg, #C4788A, #DBA8B5, #C4788A);
+}
+
+/* スクロールバー */
+.dt-body::-webkit-scrollbar { width: 4px; }
+.dt-body::-webkit-scrollbar-track { background: transparent; }
+.dt-body::-webkit-scrollbar-thumb { background: #FADADD; border-radius: 2px; }
+.side-panel::-webkit-scrollbar { width: 3px; }
+.side-panel::-webkit-scrollbar-thumb { background: #FADADD; border-radius: 2px; }
+
+/* リサイズ中はテキスト選択を無効化 */
+body.resizing { user-select: none; cursor: col-resize; }
+</style>
+</head>
+<body>
+<div id="drag-ghost"></div>
+<div id="celebrate-overlay"></div>
+<div id="complete-banner">
+  <div class="cb-emoji">🎉🌸🎉</div>
+  <div class="cb-title">今日もぜんぶ達成！</div>
+  <div class="cb-sub">すぱいらる、お疲れ様でした🪡✨</div>
+</div>
+
+<div class="app-header">
+  <h1>🌸 すぱいらるのカレンダー</h1>
+  <div class="header-right">
+    <div class="view-toggle">
+      <button class="view-btn active" id="btnCal" onclick="switchView('cal')">📅 カレンダー</button>
+      <button class="view-btn" id="btnStats" onclick="switchView('stats')">📊 統計</button>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <span class="progress-label" id="progressLabel">今月の進捗</span>
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <span class="progress-pct" id="progressPct">0%</span>
+</div>
+
+<div class="app-body">
+  <div class="side-panel">
+    <div class="panel-box">
+      <div class="panel-title pink">🌷 やることリスト</div>
+      <div class="input-area">
+        <input class="task-input" id="newTaskInput" type="text" placeholder="タスクを入力…" maxlength="25">
+        <div class="cat-picker" id="catPicker"></div>
+        <button class="add-btn pink" onclick="addTodo()">＋ 追加</button>
+      </div>
+      <div class="todo-list" id="todoList"></div>
+    </div>
+    <div class="panel-box">
+      <div class="panel-title mint">🔁 毎日のToDo</div>
+      <div class="input-area">
+        <input class="task-input" id="newDailyInput" type="text" placeholder="毎日のタスク…" maxlength="25">
+        <button class="add-btn mint" onclick="addDaily()">＋ 追加</button>
+      </div>
+      <div class="daily-list" id="dailyList"></div>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div id="calendarView">
+      <div class="cal-section" id="calSection">
+        <div class="day-headers">
+          <div class="day-header wd">月<br><small>MON</small></div>
+          <div class="day-header wd">火<br><small>TUE</small></div>
+          <div class="day-header wd">水<br><small>WED</small></div>
+          <div class="day-header wd">木<br><small>THU</small></div>
+          <div class="day-header wd">金<br><small>FRI</small></div>
+          <div class="day-header sat">土<br><small>SAT</small></div>
+          <div class="day-header sun">日<br><small>SUN</small></div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <!-- ドラッグリサイズハンドル -->
+      <div class="resize-handle" id="resizeHandle" title="">
+        <div class="rh-inner"></div>
+        <div class="resize-tooltip">← ドラッグでサイズ変更 →</div>
+      </div>
+
+      <!-- 24時間タイムライン -->
+      <div class="day-tl" id="dayTimeline"></div>
+    </div>
+
+    <div id="statsView">
+      <div class="stats-wrap" id="statsWrap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── カテゴリ定義 ──
+const CATS = {
+  '制作': { color: '#E8619D', light: '#FCE4EC', emoji: '🪡' },
+  '発送': { color: '#0288D1', light: '#E1F5FE', emoji: '📦' },
+  'SNS':  { color: '#7B1FA2', light: '#F3E5F5', emoji: '📱' },
+  '事務': { color: '#388E3C', light: '#E8F5E9', emoji: '📋' },
+  'その他':{ color: '#F57C00', light: '#FFF3E0', emoji: '✨' },
+};
+const CAT_NAMES = Object.keys(CATS);
+let selectedCat = 'その他';
+
+// ── データ管理 ──
+const KEY = 'spiral_calendar_v2';
+const OLD_KEYS = ['spiral_calendar_v1', 'yui_calendar_v3', 'yui_calendar_v2'];
+function migrateTodos(t) { if(!t||!t.length)return t||[]; return t.map(x=>typeof x==='string'?{text:x,cat:'その他'}:x); }
+function migrateDailyTodos(dt){ if(!dt||!dt.length)return dt||[]; return dt.map(x=>typeof x==='string'?{text:x,time:null}:x); }
+function loadData() {
+  // まず現在のキーを確認
+  try {
+    const s=localStorage.getItem(KEY);
+    if(s){
+      const d=JSON.parse(s);
+      d.todos=migrateTodos(d.todos);
+      if(!d.memos)d.memos={};
+      if(!d.events)d.events={};
+      d.dailyTodos=migrateDailyTodos(d.dailyTodos||[]);
+      if(!d.dailyDone)d.dailyDone={};
+      return d;
+    }
+  }catch(e){console.warn('spiral_calendar_v2 parse error',e);}
+  // 古いキーからマイグレーション
+  for(const k of OLD_KEYS){
+    try{
+      const o=localStorage.getItem(k);
+      if(o){
+        const d=JSON.parse(o);
+        d.todos=migrateTodos(d.todos);
+        if(!d.memos)d.memos={};
+        if(!d.events)d.events={};
+        d.dailyTodos=migrateDailyTodos(d.dailyTodos||[]);
+        if(!d.dailyDone)d.dailyDone={};
+        localStorage.setItem(KEY,JSON.stringify(d));
+        return d;
+      }
+    }catch(e){console.warn('migration error from',k,e);}
+  }
+  // データなし → 空から開始
+  return defaultData();
+}
+function saveData(){localStorage.setItem(KEY,JSON.stringify(appData));}
+function defaultData(){
+  const t=new Date();
+  return{year:t.getFullYear(),month:t.getMonth()+1,
+    todos:[],dailyTodos:[],dailyDone:{},memos:{},dtWidth:320,events:{}};
+}
+let appData=loadData();
+if(!appData.dailyDone)appData.dailyDone={};
+if(!appData.memos)appData.memos={};
+if(!appData.dtWidth)appData.dtWidth=220;
+appData.todos=migrateTodos(appData.todos);
+appData.dailyTodos=migrateDailyTodos(appData.dailyTodos||[]);
+
+// ── 選択日 ──
+const _tod=new Date(), _todKey=`${_tod.getFullYear()}-${_tod.getMonth()+1}-${_tod.getDate()}`;
+let selectedDay=(appData.year===_tod.getFullYear()&&appData.month===_tod.getMonth()+1)?_todKey:null;
+
+let currentView='cal';
+let dragText=null,dragFrom=null,dragCat=null,dragDailyIdx=null;
+const ghost=document.getElementById('drag-ghost');
+document.addEventListener('dragover',e=>{ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+8)+'px';});
+
+function getCat(c){return CATS[c]||CATS['その他'];}
+
+// ── リサイズ ──
+const dtEl=document.getElementById('dayTimeline');
+const rhEl=document.getElementById('resizeHandle');
+// パネル幅を適用
+function applyDtWidth(w){
+  w=Math.max(220,Math.min(650,w));
+  dtEl.style.width=w+'px';
+  appData.dtWidth=w;
+}
+// 保存値が小さすぎる場合はデフォルトを広げる
+if(!appData.dtWidth||appData.dtWidth<300)appData.dtWidth=320;
+applyDtWidth(appData.dtWidth);
+
+let _resizing=false, _startX=0, _startW=0;
+rhEl.addEventListener('mousedown',e=>{
+  _resizing=true; _startX=e.clientX; _startW=dtEl.offsetWidth;
+  document.body.classList.add('resizing'); rhEl.classList.add('resizing');
+  e.preventDefault();
+});
+// タッチ対応
+rhEl.addEventListener('touchstart',e=>{
+  _resizing=true; _startX=e.touches[0].clientX; _startW=dtEl.offsetWidth;
+  rhEl.classList.add('resizing'); e.preventDefault();
+},{passive:false});
+
+document.addEventListener('mousemove',e=>{
+  if(!_resizing)return;
+  const dx=_startX-e.clientX;
+  applyDtWidth(_startW+dx);
+});
+document.addEventListener('touchmove',e=>{
+  if(!_resizing)return;
+  const dx=_startX-e.touches[0].clientX;
+  applyDtWidth(_startW+dx);
+},{passive:true});
+document.addEventListener('mouseup',()=>{
+  if(!_resizing)return; _resizing=false;
+  document.body.classList.remove('resizing'); rhEl.classList.remove('resizing');
+  saveData();
+});
+document.addEventListener('touchend',()=>{
+  if(!_resizing)return; _resizing=false;
+  rhEl.classList.remove('resizing'); saveData();
+});
+
+// ── カテゴリピッカー ──
+function renderCatPicker(){
+  const w=document.getElementById('catPicker');w.innerHTML='';
+  CAT_NAMES.forEach(name=>{
+    const c=getCat(name),btn=document.createElement('button');
+    btn.className='cat-btn'+(name===selectedCat?' selected':'');
+    btn.textContent=c.emoji+name;btn.style.borderColor=c.color;
+    btn.style.color=name===selectedCat?'white':c.color;
+    if(name===selectedCat)btn.style.background=c.color;
+    btn.onclick=()=>{selectedCat=name;renderCatPicker();};
+    w.appendChild(btn);
+  });
+}
+renderCatPicker();
+
+// ── ビュー切替 ──
+function switchView(v){
+  currentView=v;
+  document.getElementById('calendarView').style.display=v==='cal'?'flex':'none';
+  document.getElementById('statsView').style.display=v==='stats'?'block':'none';
+  document.getElementById('btnCal').classList.toggle('active',v==='cal');
+  document.getElementById('btnStats').classList.toggle('active',v==='stats');
+  if(v==='stats')renderStats();else{renderCalendar();renderDayTimeline();}
+}
+
+// ── 達成率 ──
+function calcDayRate(key){
+  const evs=appData.events[key]||[],dd=appData.dailyDone[key]||[];
+  return{total:evs.length+appData.dailyTodos.length,done:evs.filter(e=>e.isDone).length+dd.length};
+}
+function rateClass(d,t){if(!t)return'zero';const r=d/t;if(r>=1)return'done-all';if(r>=0.5)return'half';return'low';}
+function rateColor(d,t){if(!t)return'#E0E0E0';const r=d/t;if(r>=1)return'#66BB6A';if(r>=0.5)return'#FFB74D';return'#EF9A9A';}
+
+// ── 進捗バー ──
+let _lastPct=0;
+function updateProgress(){
+  const t=new Date();
+  const todayKey=`${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`;
+  const todayEvs=appData.events[todayKey]||[];
+  const todayDoneDaily=appData.dailyDone[todayKey]||[];
+  const total=todayEvs.length+appData.dailyTodos.length;
+  const done=todayEvs.filter(ev=>ev.isDone).length+todayDoneDaily.length;
+  const pct=total>0?Math.round(done/total*100):0;
+  const fill=document.getElementById('progressFill');
+  fill.style.width=pct+'%';
+  if(pct===100){fill.classList.add('complete');}else{fill.classList.remove('complete');}
+  document.getElementById('progressPct').textContent=pct+'%';
+  const mm=t.getMonth()+1,dd=t.getDate();
+  document.getElementById('progressLabel').textContent=total>0?`今日の進捗 ${mm}/${dd}（${done}/${total}件）`:`今日の進捗 ${mm}/${dd}`;
+  // 100%達成した瞬間だけセレブレーション
+  if(pct===100&&total>0&&_lastPct<100)celebrate();
+  _lastPct=pct;
+}
+
+// ── セレブレーション ──
+const CONFETTI=['🌸','🌷','🎀','✨','🪡','💕','🌼','⭐','🎉','💖'];
+function celebrate(){
+  const overlay=document.getElementById('celebrate-overlay');
+  overlay.innerHTML='';
+  const count=38;
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.textContent=CONFETTI[Math.floor(Math.random()*CONFETTI.length)];
+    el.style.left=Math.random()*100+'vw';
+    el.style.fontSize=(16+Math.random()*18)+'px';
+    const dur=1.8+Math.random()*1.6;
+    const delay=Math.random()*0.8;
+    el.style.animation=`confettiFall ${dur}s ${delay}s linear forwards`;
+    overlay.appendChild(el);
+  }
+  const banner=document.getElementById('complete-banner');
+  banner.classList.add('show');
+  setTimeout(()=>banner.classList.remove('show'),2800);
+  setTimeout(()=>overlay.innerHTML='',4000);
+}
+
+// ── やることリスト ──
+function renderTodos(){
+  const list=document.getElementById('todoList');list.innerHTML='';
+  if(!appData.todos.length){list.innerHTML='<div class="empty-msg">✨ すべて配置済み！</div>';return;}
+  appData.todos.forEach(item=>{
+    const text=typeof item==='string'?item:item.text,cat=typeof item==='string'?'その他':(item.cat||'その他'),c=getCat(cat);
+    const el=document.createElement('div');el.className='todo-item';el.draggable=true;
+    el.style.background=c.light;el.style.borderColor=c.color+'88';el.style.color=c.color;
+    el.innerHTML=`<span class="drag-icon">≡</span><span class="item-text">${c.emoji} ${text}</span><span class="item-del">✕</span>`;
+    el.querySelector('.item-del').onclick=()=>{appData.todos=appData.todos.filter(t=>(typeof t==='string'?t:t.text)!==text);saveData();renderTodos();};
+    el.addEventListener('dragstart',()=>{dragText=text;dragFrom='todo';dragCat=cat;el.classList.add('dragging');ghost.textContent=c.emoji+' '+text;ghost.style.background=`linear-gradient(90deg,${c.color},${c.color}CC)`;ghost.style.display='block';});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');ghost.style.display='none';});
+    list.appendChild(el);
+  });
+}
+function addTodo(){
+  const inp=document.getElementById('newTaskInput'),t=inp.value.trim();if(!t)return;
+  appData.todos.push({text:t,cat:selectedCat});saveData();renderTodos();inp.value='';inp.focus();
+}
+document.getElementById('newTaskInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTodo();});
+// カレンダーからやることリストへ戻すドロップ
+(()=>{
+  const box=document.querySelector('.panel-box');
+  box.addEventListener('dragover',e=>{if(dragFrom&&dragFrom!=='todo'&&dragFrom!=='daily'){e.preventDefault();box.style.outline='2px dashed #E8619D';}});
+  box.addEventListener('dragleave',()=>{box.style.outline='';});
+  box.addEventListener('drop',e=>{
+    box.style.outline='';
+    if(!dragText||dragFrom==='todo'||dragFrom==='daily')return;
+    e.preventDefault();
+    // カレンダーから削除
+    appData.events[dragFrom]=(appData.events[dragFrom]||[]).filter(ev=>ev.text!==dragText);
+    if(!appData.events[dragFrom].length)delete appData.events[dragFrom];
+    // やることリストに戻す（重複チェック）
+    if(!appData.todos.find(t=>(typeof t==='string'?t:t.text)===dragText))
+      appData.todos.push({text:dragText,cat:dragCat||'その他'});
+    dragText=null;dragFrom=null;dragCat=null;dragDailyIdx=null;
+    saveData();renderTodos();renderCalendar();renderDayTimeline();
+  });
+})();
+
+// ── 毎日のToDo ──
+function renderDaily(){
+  const list=document.getElementById('dailyList');list.innerHTML='';
+  if(!appData.dailyTodos.length){list.innerHTML='<div class="empty-msg">毎日のタスクを追加してね</div>';return;}
+  appData.dailyTodos.forEach((item,idx)=>{
+    const text=item.text,time=item.time||null;
+    const el=document.createElement('div');el.className='daily-item';
+    el.innerHTML=`<span class="item-text">🔁 ${text}</span><span class="daily-time-badge">${time||'⏰'}</span><span class="item-del">✕</span>`;
+    el.querySelector('.daily-time-badge').onclick=()=>{
+      const tb=el.querySelector('.daily-time-badge');
+      const inp=document.createElement('input');inp.type='time';inp.value=time||'';
+      inp.style.cssText='width:62px;font-size:11px;border:1px solid #80CBC4;background:#E0F2F1;color:#00695C;border-radius:4px;padding:1px 3px;outline:none;';
+      tb.replaceWith(inp);inp.focus();
+      const fin=()=>{appData.dailyTodos[idx].time=inp.value||null;saveData();renderDaily();renderDayTimeline();renderCalendar();};
+      inp.addEventListener('blur',fin);
+      inp.addEventListener('keydown',e2=>{if(e2.key==='Enter')inp.blur();if(e2.key==='Escape'){inp.value=time||'';inp.blur();}});
+    };
+    el.querySelector('.item-del').onclick=()=>{appData.dailyTodos.splice(idx,1);saveData();renderDaily();renderCalendar();renderDayTimeline();};
+    list.appendChild(el);
+  });
+}
+function addDaily(){
+  const inp=document.getElementById('newDailyInput'),t=inp.value.trim();if(!t)return;
+  if(!appData.dailyTodos.find(x=>x.text===t)){appData.dailyTodos.push({text:t,time:null});saveData();renderDaily();renderCalendar();renderDayTimeline();}
+  inp.value='';inp.focus();
+}
+document.getElementById('newDailyInput').addEventListener('keydown',e=>{if(e.key==='Enter')addDaily();});
+
+// ── カレンダー ──
+function changeMonth(d){
+  appData.month+=d;
+  if(appData.month>12){appData.month=1;appData.year++;}
+  if(appData.month<1){appData.month=12;appData.year--;}
+  const t=new Date();
+  selectedDay=(appData.year===t.getFullYear()&&appData.month===t.getMonth()+1)?_todKey:null;
+  saveData();renderCalendar();renderDayTimeline();
+}
+function renderCalendar(){
+  const y=appData.year,m=appData.month;
+  document.getElementById('monthLabel').textContent=`${y}年 ${m}月`;
+  const today=new Date(),first=new Date(y,m-1,1),last=new Date(y,m,0).getDate();
+  let sd=first.getDay();sd=sd===0?6:sd-1;
+  const grid=document.getElementById('calGrid');grid.innerHTML='';
+  const pl=new Date(y,m-1,0).getDate();
+  for(let i=sd-1;i>=0;i--)grid.appendChild(makeCell(y,m-1,pl-i,true));
+  for(let d=1;d<=last;d++){const it=y===today.getFullYear()&&m===(today.getMonth()+1)&&d===today.getDate();grid.appendChild(makeCell(y,m,d,false,it));}
+  const rem=(7-(sd+last)%7)%7;
+  for(let d=1;d<=rem;d++)grid.appendChild(makeCell(y,m+1,d,true));
+  updateProgress();
+}
+function makeCell(y,m,d,otherMonth,isToday){
+  let ry=y,rm=m;if(rm<1){rm=12;ry--;}if(rm>12){rm=1;ry++;}
+  const dow=new Date(ry,rm-1,d).getDay(),key=`${ry}-${rm}-${d}`;
+  const evs=appData.events[key]||[],ddf=appData.dailyDone[key]||[];
+  const cell=document.createElement('div');
+  let cls='cal-cell';
+  if(otherMonth)cls+=' other-month';else if(dow===6)cls+=' sat-cell';else if(dow===0)cls+=' sun-cell';
+  if(isToday)cls+=' today';
+  if(!otherMonth&&key===selectedDay)cls+=' selected';
+  cell.className=cls;cell.dataset.key=key;
+
+  const top=document.createElement('div');top.className='cell-top';
+  const dn=document.createElement('div');dn.className='date-number';dn.textContent=d;top.appendChild(dn);
+  if(!otherMonth){
+    const{total,done}=calcDayRate(key);
+    const badge=document.createElement('div');badge.className='day-rate '+rateClass(done,total);
+    badge.textContent=total>0?`${done}/${total}`:'−';top.appendChild(badge);
+  }
+  cell.appendChild(top);
+  evs.forEach((ev,idx)=>cell.appendChild(makeEventEl(ev,key,idx)));
+  if(!otherMonth&&appData.dailyTodos.length>0){
+    const div=document.createElement('div');div.className='daily-divider';div.textContent='↺ 毎日';cell.appendChild(div);
+    appData.dailyTodos.forEach(item=>{
+      const text=item.text;
+      const isDone=ddf.includes(text);
+      const el=document.createElement('div');el.className='cal-daily'+(isDone?' done-daily':'');
+      el.innerHTML=`<input type="checkbox" ${isDone?'checked':''}><span class="t-label ${isDone?'struck':''}">${text}</span>`;
+      el.querySelector('input').addEventListener('change',e=>{
+        e.stopPropagation();if(!appData.dailyDone[key])appData.dailyDone[key]=[];
+        if(e.target.checked){if(!appData.dailyDone[key].includes(text))appData.dailyDone[key].push(text);}
+        else appData.dailyDone[key]=appData.dailyDone[key].filter(t=>t!==text);
+        saveData();renderCalendar();renderDayTimeline();
+      });
+      cell.appendChild(el);
+    });
+  }
+  if(!otherMonth){
+    const memo=document.createElement('div');
+    memo.className='cell-memo'+(appData.memos[key]?' has-memo':'');
+    memo.contentEditable=true;memo.textContent=appData.memos[key]||'';
+    memo.addEventListener('blur',()=>{const v=memo.textContent.trim();if(v){appData.memos[key]=v;memo.className='cell-memo has-memo';}else{delete appData.memos[key];memo.className='cell-memo';}saveData();});
+    memo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();memo.blur();}});
+    cell.appendChild(memo);
+    cell.addEventListener('click',e=>{
+      if(e.target.tagName==='INPUT'||e.target.contentEditable==='true'||e.target.closest('.t-del')||e.target.closest('.cal-task')||e.target.closest('.cal-daily'))return;
+      document.querySelectorAll('.cal-cell.selected').forEach(c=>c.classList.remove('selected'));
+      cell.classList.add('selected');selectedDay=key;renderDayTimeline();
+    });
+    cell.addEventListener('dragover',e=>{e.preventDefault();cell.classList.add('drag-over');});
+    cell.addEventListener('dragleave',()=>cell.classList.remove('drag-over'));
+    cell.addEventListener('drop',e=>{
+      e.preventDefault();cell.classList.remove('drag-over');if(!dragText)return;
+      if(dragFrom==='todo')appData.todos=appData.todos.filter(t=>(typeof t==='string'?t:t.text)!==dragText);
+      else if(dragFrom){appData.events[dragFrom]=(appData.events[dragFrom]||[]).filter(ev=>ev.text!==dragText);if(!appData.events[dragFrom].length)delete appData.events[dragFrom];}
+      if(!appData.events[key])appData.events[key]=[];
+      if(!appData.events[key].find(ev=>ev.text===dragText))appData.events[key].push({text:dragText,isDone:false,isPreset:false,cat:dragCat||'その他',time:null});
+      dragText=null;dragFrom=null;dragCat=null;saveData();renderTodos();renderCalendar();renderDayTimeline();
+    });
+  }
+  return cell;
+}
+function makeEventEl(ev,key,idx){
+  const cat=ev.cat||(ev.isPreset?'制作':'その他'),c=getCat(cat);
+  const el=document.createElement('div');el.className='cal-task'+(ev.isDone?' done-task':'');
+  if(!ev.isDone)el.style.background=`linear-gradient(90deg,${c.color},${c.color}CC)`;
+  el.draggable=!ev.isDone;
+  el.innerHTML=`<input type="checkbox" ${ev.isDone?'checked':''}>${ev.time&&!ev.isDone?`<span class="t-time">${ev.time}</span>`:''}<span class="t-label ${ev.isDone?'struck':''}">${ev.text}</span><span class="t-del">✕</span>`;
+  el.querySelector('input').addEventListener('change',e=>{e.stopPropagation();appData.events[key][idx].isDone=e.target.checked;saveData();renderCalendar();renderDayTimeline();});
+  el.querySelector('.t-del').addEventListener('click',e=>{e.stopPropagation();appData.events[key].splice(idx,1);if(!appData.events[key].length)delete appData.events[key];saveData();renderCalendar();renderDayTimeline();});
+  el.addEventListener('dragstart',e=>{if(ev.isDone){e.preventDefault();return;}dragText=ev.text;dragFrom=key;dragCat=cat;ghost.textContent=ev.text;ghost.style.background=`linear-gradient(90deg,${c.color},${c.color}CC)`;ghost.style.display='block';e.stopPropagation();});
+  el.addEventListener('dragend',()=>{ghost.style.display='none';});
+  return el;
+}
+
+// ── 24時間 Day Timeline ──
+function renderDayTimeline(){
+  const panel=document.getElementById('dayTimeline');panel.innerHTML='';
+  if(!selectedDay){
+    const hdr=document.createElement('div');hdr.className='dt-header';
+    hdr.innerHTML='<div class="dt-date-row"><div class="dt-date" style="color:#E8619D">🌸 すぱいらる</div></div>';
+    panel.appendChild(hdr);
+    const ph=document.createElement('div');ph.className='dt-placeholder';
+    ph.innerHTML='📅<br>日付をクリックして<br>その日のスケジュールを確認';
+    panel.appendChild(ph);return;
+  }
+  const[y,m,d]=selectedDay.split('-').map(Number);
+  const evs=appData.events[selectedDay]||[],ddf=appData.dailyDone[selectedDay]||[];
+  const{total,done}=calcDayRate(selectedDay);
+  const DOW=['日','月','火','水','木','金','土'],dow=new Date(y,m-1,d).getDay();
+  const todayObj=new Date();
+  const isToday=y===todayObj.getFullYear()&&m===(todayObj.getMonth()+1)&&d===todayObj.getDate();
+  const dc=dow===6?'#29B6F6':dow===0?'#FF7043':'#E8619D';
+
+  const hdr=document.createElement('div');hdr.className='dt-header';
+  hdr.innerHTML=`<div class="dt-date-row"><div class="dt-date" style="color:${dc}">${isToday?'📍 ':''}${m}月${d}日（${DOW[dow]}）</div><span class="day-rate ${rateClass(done,total)}" style="font-size:10px">${total>0?`${done}/${total}`:'−'}</span></div>`;
+  panel.appendChild(hdr);
+
+  const body=document.createElement('div');body.className='dt-body';
+
+  // 時間未設定
+  const uns=evs.filter(ev=>!ev.time);
+  const dtU=document.createElement('div');dtU.className='dt-unscheduled';
+  const sl=document.createElement('div');sl.className='dt-section-lbl';sl.textContent='🕐 時間未設定';dtU.appendChild(sl);
+  appData.dailyTodos.forEach((item,idx)=>{if(!item.time)dtU.appendChild(makeDtTask({text:item.text,isDone:ddf.includes(item.text),cat:null,isDaily:true,time:null,dailyIdx:idx},selectedDay,-1,ddf));});
+  uns.forEach(ev=>{dtU.appendChild(makeDtTask(ev,selectedDay,evs.indexOf(ev),ddf));});
+  if(!appData.dailyTodos.length&&!uns.length){const em=document.createElement('div');em.style.cssText='font-size:11px;color:#F8BBD0;padding:3px 2px;';em.textContent='なし';dtU.appendChild(em);}
+  dtU.addEventListener('dragover',e=>{e.preventDefault();dtU.classList.add('drag-over');});
+  dtU.addEventListener('dragleave',()=>dtU.classList.remove('drag-over'));
+  dtU.addEventListener('drop',e=>{e.preventDefault();dtU.classList.remove('drag-over');handleDropToTime(selectedDay,null);});
+  body.appendChild(dtU);
+
+  // 6:00〜23:00スロット
+  const hoursDiv=document.createElement('div');hoursDiv.className='dt-hours';
+  const curH=isToday?todayObj.getHours():-1,curM=isToday?todayObj.getMinutes():0;
+  for(let h=6;h<=23;h++){
+    const hEvs=evs.filter(ev=>ev.time&&parseInt(ev.time.split(':')[0])===h);
+    const hDaily=appData.dailyTodos.filter(item=>item.time&&parseInt(item.time.split(':')[0])===h);
+    const hourDiv=document.createElement('div');hourDiv.className='dt-hour'+(h===curH?' current-hour':'');
+    const lbl=document.createElement('div');lbl.className='dt-hour-lbl';lbl.textContent=`${h}:00`;hourDiv.appendChild(lbl);
+    const zone=document.createElement('div');zone.className='dt-slot-zone';
+    if(h===curH){const nl=document.createElement('div');nl.className='dt-now-line';nl.style.top=Math.round(curM/60*44)+'px';zone.appendChild(nl);}
+    hDaily.forEach(item=>{const idx=appData.dailyTodos.indexOf(item);zone.appendChild(makeDtTask({text:item.text,isDone:ddf.includes(item.text),cat:null,isDaily:true,time:item.time,dailyIdx:idx},selectedDay,-1,ddf));});
+    hEvs.forEach(ev=>zone.appendChild(makeDtTask(ev,selectedDay,evs.indexOf(ev),ddf)));
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+    zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');handleDropToTime(selectedDay,`${String(h).padStart(2,'0')}:00`);});
+    hourDiv.appendChild(zone);hoursDiv.appendChild(hourDiv);
+  }
+  body.appendChild(hoursDiv);panel.appendChild(body);
+  setTimeout(()=>{
+    if(isToday&&curH>=6){const cur=body.querySelector('.current-hour');if(cur)cur.scrollIntoView({block:'center',behavior:'smooth'});}
+    else body.scrollTop=0;
+  },80);
+}
+
+function makeDtTask(ev,key,idx,ddf){
+  const isDaily=ev.isDaily||false,cat=isDaily?null:(ev.cat||'その他'),c=cat?getCat(cat):null;
+  const isDone=isDaily?(ddf||[]).includes(ev.text):ev.isDone;
+  const el=document.createElement('div');el.className='dt-task'+(isDone?' done-task':'');el.draggable=!isDone;
+  if(!isDone&&c)el.style.background=`linear-gradient(90deg,${c.color},${c.color}CC)`;
+  else if(!isDone&&!c)el.style.background='linear-gradient(90deg,#26A69A,#4DB6AC)';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=isDone;
+  if(isDaily){
+    cb.addEventListener('change',e=>{
+      if(!appData.dailyDone[key])appData.dailyDone[key]=[];
+      if(e.target.checked){if(!appData.dailyDone[key].includes(ev.text))appData.dailyDone[key].push(ev.text);}
+      else appData.dailyDone[key]=appData.dailyDone[key].filter(t=>t!==ev.text);
+      saveData();renderDayTimeline();renderCalendar();
+    });
+  }else{
+    cb.addEventListener('change',e=>{appData.events[key][idx].isDone=e.target.checked;saveData();renderDayTimeline();renderCalendar();});
+  }
+  el.appendChild(cb);
+  const lbl=document.createElement('span');lbl.className='dt-task-label'+(isDone?' struck':'');lbl.textContent=(isDaily?'🔁 ':'')+ev.text;el.appendChild(lbl);
+  // ⏰ 時間バッジ（通常タスクも毎日タスクも）
+  const tb=document.createElement('span');tb.className='dt-time-badge';tb.textContent=ev.time||'⏰';
+  tb.onclick=e=>{
+    e.stopPropagation();if(isDone)return;
+    const inp=document.createElement('input');inp.type='time';inp.value=ev.time||'';
+    inp.style.cssText='width:58px;font-size:10px;border:none;background:rgba(255,255,255,0.3);color:inherit;border-radius:4px;padding:1px 2px;outline:none;';
+    tb.replaceWith(inp);inp.focus();
+    const fin=()=>{
+      if(isDaily&&ev.dailyIdx!=null&&ev.dailyIdx>=0){appData.dailyTodos[ev.dailyIdx].time=inp.value||null;saveData();renderDayTimeline();renderCalendar();renderDaily();}
+      else if(!isDaily){appData.events[key][idx].time=inp.value||null;saveData();renderDayTimeline();renderCalendar();}
+    };
+    inp.addEventListener('blur',fin);
+    inp.addEventListener('keydown',e2=>{if(e2.key==='Enter')inp.blur();if(e2.key==='Escape'){inp.value=ev.time||'';inp.blur();}});
+  };
+  el.appendChild(tb);
+  if(isDaily){
+    el.addEventListener('dragstart',e=>{if(isDone){e.preventDefault();return;}dragText=ev.text;dragFrom='daily';dragDailyIdx=ev.dailyIdx??null;el.classList.add('dragging');ghost.textContent='🔁 '+ev.text;ghost.style.background='linear-gradient(90deg,#26A69A,#4DB6AC)';ghost.style.display='block';e.stopPropagation();});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');ghost.style.display='none';});
+  }else{
+    const del=document.createElement('span');del.className='dt-task-del';del.textContent='✕';
+    del.onclick=e=>{e.stopPropagation();appData.events[key].splice(idx,1);if(!appData.events[key].length)delete appData.events[key];saveData();renderDayTimeline();renderCalendar();};
+    el.appendChild(del);
+    el.addEventListener('dragstart',e=>{if(isDone){e.preventDefault();return;}dragText=ev.text;dragFrom=key;dragCat=cat;el.classList.add('dragging');ghost.textContent=ev.text;ghost.style.background=`linear-gradient(90deg,${c.color},${c.color}CC)`;ghost.style.display='block';e.stopPropagation();});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');ghost.style.display='none';});
+  }
+  return el;
+}
+
+function handleDropToTime(targetKey,time){
+  if(!dragText)return;
+  // 毎日タスクの時間変更（日付またがない）
+  if(dragFrom==='daily'){
+    if(dragDailyIdx!=null&&dragDailyIdx>=0){appData.dailyTodos[dragDailyIdx].time=time;}
+    dragText=null;dragFrom=null;dragDailyIdx=null;
+    saveData();renderDayTimeline();renderCalendar();renderDaily();return;
+  }
+  if(dragFrom==='todo'){appData.todos=appData.todos.filter(t=>(typeof t==='string'?t:t.text)!==dragText);}
+  else if(dragFrom&&dragFrom!=='todo'){
+    if(dragFrom===targetKey){
+      const ev=(appData.events[dragFrom]||[]).find(e=>e.text===dragText);
+      if(ev){ev.time=time;dragText=null;dragFrom=null;dragCat=null;saveData();renderTodos();renderCalendar();renderDayTimeline();return;}
+    }else{appData.events[dragFrom]=(appData.events[dragFrom]||[]).filter(ev=>ev.text!==dragText);if(!appData.events[dragFrom].length)delete appData.events[dragFrom];}
+  }
+  if(!appData.events[targetKey])appData.events[targetKey]=[];
+  if(!appData.events[targetKey].find(ev=>ev.text===dragText))appData.events[targetKey].push({text:dragText,isDone:false,isPreset:false,cat:dragCat||'その他',time});
+  dragText=null;dragFrom=null;dragCat=null;dragDailyIdx=null;
+  saveData();renderTodos();renderCalendar();renderDayTimeline();
+}
+
+// ── 📊 統計ビュー ──
+function renderStats(){
+  const y=appData.year,m=appData.month;
+  document.getElementById('monthLabel').textContent=`${y}年 ${m}月`;
+  const today=new Date(),last=new Date(y,m,0).getDate();
+  const wrap=document.getElementById('statsWrap');wrap.innerHTML='';
+  let tA=0,dA=0,pd=0,td=0;
+  const ct={},cd={};CAT_NAMES.forEach(c=>{ct[c]=0;cd[c]=0;});
+  const dr=[];
+  for(let d=1;d<=last;d++){
+    const key=`${y}-${m}-${d}`,{total,done}=calcDayRate(key);
+    dr.push({d,total,done});tA+=total;dA+=done;
+    if(total>0)td++;if(total>0&&done===total)pd++;
+    (appData.events[key]||[]).forEach(ev=>{const cat=ev.cat||'その他';ct[cat]=(ct[cat]||0)+1;if(ev.isDone)cd[cat]=(cd[cat]||0)+1;});
+  }
+  const op=tA>0?Math.round(dA/tA*100):0;
+  const cards=document.createElement('div');cards.className='stat-cards';
+  [{num:`${op}%`,label:'今月の達成率'},{num:`${dA}件`,label:'完了タスク'},{num:`${pd}日`,label:'完全達成日'},{num:`${td}日`,label:'タスクあり日'}]
+    .forEach(({num,label})=>{const c=document.createElement('div');c.className='stat-card';c.innerHTML=`<div class="stat-card-num">${num}</div><div class="stat-card-label">${label}</div>`;cards.appendChild(c);});
+  wrap.appendChild(cards);
+  const bb=document.createElement('div');bb.className='bar-chart-box';bb.innerHTML='<div class="bar-chart-title">📅 日別タスク達成状況</div>';
+  const co=document.createElement('div');co.className='bar-chart-outer';
+  const ch=document.createElement('div');ch.className='bar-chart';
+  const lr=document.createElement('div');lr.className='bar-labels-row';
+  const td2=today.getFullYear()===y&&today.getMonth()+1===m?today.getDate():-1;
+  dr.forEach(({d,total,done})=>{
+    const isT=d===td2,bg=rateColor(done,total),bh=total===0?3:Math.max(5,Math.round(done/total*84));
+    const b=document.createElement('div');b.style.cssText=`flex:1;min-width:0;height:${bh}px;background:${bg};border-radius:3px 3px 0 0;${isT?'box-shadow:0 0 0 1.5px #E8619D':''}`;ch.appendChild(b);
+    const l=document.createElement('div');l.className='bar-lbl'+(isT?' today-lbl':'');l.textContent=d;lr.appendChild(l);
+  });
+  co.appendChild(ch);co.appendChild(lr);bb.appendChild(co);
+  const leg=document.createElement('div');leg.className='chart-legend';
+  [{color:'#66BB6A',label:'100%達成'},{color:'#FFB74D',label:'50%以上'},{color:'#EF9A9A',label:'50%未満'},{color:'#E0E0E0',label:'タスクなし'}]
+    .forEach(({color,label})=>{const i=document.createElement('div');i.className='legend-item';i.innerHTML=`<span class="legend-dot" style="background:${color}"></span>${label}`;leg.appendChild(i);});
+  bb.appendChild(leg);wrap.appendChild(bb);
+  if(CAT_NAMES.some(c=>ct[c]>0)){
+    const cb=document.createElement('div');cb.className='cat-chart-box';cb.innerHTML='<div class="cat-chart-title">🎨 カテゴリ別タスク達成</div>';
+    const mx=Math.max(...CAT_NAMES.map(c=>ct[c]),1);
+    CAT_NAMES.forEach(name=>{
+      if(!ct[name])return;const c=getCat(name),fp=Math.round(ct[name]/mx*100);
+      const row=document.createElement('div');row.className='cat-row';
+      row.innerHTML=`<div class="cat-row-label">${c.emoji} ${name}</div><div class="cat-row-track"><div class="cat-row-fill" style="width:${fp}%;background:${c.color}"></div></div><div class="cat-row-count">${cd[name]}/${ct[name]}</div>`;
+      cb.appendChild(row);
+    });
+    wrap.appendChild(cb);
+  }
+}
+
+// ── 初期化 ──
+renderTodos();renderDaily();renderCalendar();renderDayTimeline();
+</script>
+</body>
+</html>
